@@ -58,7 +58,7 @@
   - **DoD:** Client HTTP cu switch `VITE_USE_MOCKS`, `E-01` (Login) și bara persistentă `CIC-06.1` funcțională înainte și după login (`--font-scale` `1.0–2.0` / `100%–200%`, High-Contrast cu etichetă text, ținte ≥`48×48 px`).
 - [ ] **`INT-01`** | **Iovan + Adrian** | Branch: `feat/int-01-auth-live` | Dep: `E1-AD-01`, `E1-IO-01` | Termen: **28 nov**
   - **DoD (Legare FE–BE #1 — Login & Preferințe):** `E-01` autentifică pe JWT real, rutează pe rol (`PATIENT`, `RECEPTIONIST`, `DOCTOR`) și sincronizează `uiFontScale`/`highContrast` în BD.
-- [ ] **`E1-AD-02`** | **Adrian** | Branch: `feat/patientbooking-core` | Dep: `E1-AD-01` | Termen: **30 nov**
+- [x] **`E1-AD-02`** | **Adrian** | Branch: `feat/patientbooking-core` | Dep: `E1-AD-01` | Termen: **30 nov** *(Finalizat 29 nov — benchmark 14.58 ms / 10k fișe)*
   - **DoD:** `CnpModulo11Validator` (1–2 teste scrise manual + cazuri-limită AI: rest 0, rest 10→1, lungime, dublură), `POST /api/patients` (fișă + user activ + credențiale inițiale `no-store` în aceeași tranzacție), `GET /api/patients/search` (`<300 ms`), `GET /api/doctors`, `GET/POST /api/appointments` (`409 APPOINTMENT_OVERLAP` pe GiST).
 - [ ] **`E1-AD-03`** | **Adrian** | Branch: `feat/clinical-consult-plans` | Dep: `E1-AD-02` | Termen: **1 dec**
   - **DoD:** `POST/GET /api/consultations` (AV OD/OS, TIO mmHg, biomicroscopie, ICD-10, doar medicul programat) și `POST/GET /api/treatment-plans` (derivare `patient_id`, validare `schedule_hours` `HH:mm`, versionare `replacesPlanId`).
