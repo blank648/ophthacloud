@@ -1,0 +1,11 @@
+package ro.unibuc.fmi.ophthacloud.patientbooking.api;
+
+import java.util.Optional;
+import java.util.UUID;
+
+public interface PatientBookingQueryService {
+    Optional<UUID> findPatientIdByUserId(UUID userId);
+    boolean isDoctorAssignedToPatient(UUID doctorId, UUID patientId);
+    Optional<AppointmentSnapshotDto> findAppointmentById(UUID appointmentId);
+    void markAppointmentCompleted(UUID appointmentId);
+}
