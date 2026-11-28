@@ -1,6 +1,8 @@
 package ro.unibuc.fmi.ophthacloud.patientbooking.entity;
 
 import jakarta.persistence.*;
+import ro.unibuc.fmi.ophthacloud.patientbooking.dto.CreatePatientRequest;
+import ro.unibuc.fmi.ophthacloud.patientbooking.dto.PatientSummary;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.UUID;
@@ -49,5 +51,27 @@ public class PatientEntity {
     public void updatePreferences(BigDecimal scale, boolean contrast) {
         this.uiFontScale = scale;
         this.highContrast = contrast;
+    }
+
+    public PatientEntity() {}
+
+    public PatientEntity(UUID userId, CreatePatientRequest request) {
+        this.id = UUID.randomUUID();
+        this.userId = userId;
+        this.cnp = request.cnp();
+        this.lastName = request.lastName().trim();
+        this.firstName = request.firstName().trim();
+        this.phone = request.phone() == null ? null : request.phone().trim();
+        this.birthDate = request.birthDate();
+        this.sex = request.sex();
+        this.uiFontScale = new BigDecimal("1.0");
+    }
+
+    public UUID getUserId() {
+        return userId;
+    }
+
+    public PatientSummary summary() {
+        return new PatientSummary(id, cnp, lastName, firstName, phone, birthDate, sex);
     }
 }

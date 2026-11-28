@@ -31,4 +31,18 @@ public class UserEntity {
     public boolean isActive() {
         return active;
     }
+
+    public UserEntity() {}
+
+    public UserEntity(String email, String passwordHash) {
+        this.id = UUID.randomUUID();
+        this.email = email;
+        this.passwordHash = passwordHash;
+        this.role = UserRole.PATIENT;
+        this.active = true;
+    }
+
+    public void changePassword(String hash) {
+        this.passwordHash = hash;
+    }
 }

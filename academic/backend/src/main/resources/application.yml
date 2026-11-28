@@ -8,6 +8,9 @@ spring:
     url: jdbc:postgresql://localhost:${ACADEMIC_DB_PORT:5435}/${POSTGRES_DB:ophthacloud_academic}
     username: ${POSTGRES_USER:ophthacloud}
     password: ${POSTGRES_PASSWORD:ophthacloud_dev}
+    hikari:
+      data-source-properties:
+        logServerErrorDetail: false
     driver-class-name: org.postgresql.Driver
   jpa:
     open-in-view: false

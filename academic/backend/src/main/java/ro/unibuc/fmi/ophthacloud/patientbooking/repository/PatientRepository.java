@@ -1,15 +1,49 @@
 package ro.unibuc.fmi.ophthacloud.patientbooking.repository;
 
+import java.time.LocalDate;
 import java.util.Optional;
+import ro.unibuc.fmi.ophthacloud.patientbooking.dto.PatientSummary;
 import java.util.UUID;
 import ro.unibuc.fmi.ophthacloud.patientbooking.entity.PatientEntity;
-import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.domain.*;
+import org.springframework.data.jpa.repository.*;
 import jakarta.persistence.LockModeType;
 
 public interface PatientRepository extends JpaRepository<PatientEntity, UUID> {
     Optional<PatientEntity> findByUserId(UUID userId);
+    boolean existsByCnp(String cnp);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<PatientEntity> findLockedByUserId(UUID userId);
+
+    String SEARCH = """
+            from patients p
+            where (cast(:doctor as uuid) is null or exists
+                (select 1 from appointments a where a.patient_id = p.id and a.doctor_id = :doctor))
+              and (cast(:q as text) is null or p.phone = :q
+                or (length(:q) = 13 and p.cnp = cast(:q as char(13)))
+                or lower(p.last_name || ' ' || p.first_name) like lower(:pattern) escape '!')
+            """;
+
+    @Query(value = """
+            select p.id as "patientId", p.cnp, p.last_name as "lastName", p.first_name as "firstName",
+                   p.phone, p.birth_date as "birthDate", p.sex
+            """ + SEARCH + " order by p.last_name, p.first_name, p.id",
+            countQuery = "select count(*) " + SEARCH, nativeQuery = true)
+    Page<SearchResult> search(UUID doctor, String q, String pattern, Pageable pageable);
+
+    interface SearchResult {
+        UUID getPatientId();
+        String getCnp();
+        String getLastName();
+        String getFirstName();
+        String getPhone();
+        LocalDate getBirthDate();
+        String getSex();
+
+        default PatientSummary summary() {
+            return new PatientSummary(getPatientId(), getCnp(), getLastName(), getFirstName(),
+                    getPhone(), getBirthDate(), getSex());
+        }
+    }
 }
