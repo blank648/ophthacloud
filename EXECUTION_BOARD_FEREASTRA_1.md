@@ -60,7 +60,7 @@
   - **DoD (Legare FE–BE #1 — Login & Preferințe):** `E-01` autentifică pe JWT real, rutează pe rol (`PATIENT`, `RECEPTIONIST`, `DOCTOR`) și sincronizează `uiFontScale`/`highContrast` în BD.
 - [x] **`E1-AD-02`** | **Adrian** | Branch: `feat/patientbooking-core` | Dep: `E1-AD-01` | Termen: **30 nov** *(Finalizat 29 nov — benchmark 14.58 ms / 10k fișe)*
   - **DoD:** `CnpModulo11Validator` (1–2 teste scrise manual + cazuri-limită AI: rest 0, rest 10→1, lungime, dublură), `POST /api/patients` (fișă + user activ + credențiale inițiale `no-store` în aceeași tranzacție), `GET /api/patients/search` (`<300 ms`), `GET /api/doctors`, `GET/POST /api/appointments` (`409 APPOINTMENT_OVERLAP` pe GiST).
-- [ ] **`E1-AD-03`** | **Adrian** | Branch: `feat/clinical-consult-plans` | Dep: `E1-AD-02` | Termen: **1 dec**
+- [x] **`E1-AD-03`** | **Adrian** | Branch: `feat/clinical-consult-plans` | Dep: `E1-AD-02` | Termen: **1 dec** *(Finalizat 29 nov — 94 teste unitare & ArchUnit verzi)*
   - **DoD:** `POST/GET /api/consultations` (AV OD/OS, TIO mmHg, biomicroscopie, ICD-10, doar medicul programat) și `POST/GET /api/treatment-plans` (derivare `patient_id`, validare `schedule_hours` `HH:mm`, versionare `replacesPlanId`).
 - [ ] **`E1-IO-02`** | **Iovan** | Branch: `feat/fe-e05-e06-clinical` | Dep: `E1-IO-01` | Termen: **1 dec**
   - **DoD:** Ecranele `E-05` (Recepție: validator CNP live, creare pacient cu afișare unică credențiale, căutare, agendă cu eroare explicită la suprapunere) și `E-06` (Medic: consultație, editor rețetă cu ore, tabel + grafic aderență) gata pe mock data.
