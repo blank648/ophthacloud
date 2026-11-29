@@ -1,5 +1,8 @@
 package ro.unibuc.fmi.ophthacloud.local;
 
+import java.time.Clock;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.util.UUID;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
@@ -14,10 +17,12 @@ import org.springframework.transaction.annotation.Transactional;
 class LocalDemoSeed implements ApplicationRunner {
     private final JdbcTemplate jdbc;
     private final PasswordEncoder passwords;
+    private final Clock clock;
 
-    LocalDemoSeed(JdbcTemplate jdbc, PasswordEncoder passwords) {
+    LocalDemoSeed(JdbcTemplate jdbc, PasswordEncoder passwords, Clock clock) {
         this.jdbc = jdbc;
         this.passwords = passwords;
+        this.clock = clock;
     }
 
     @Override
@@ -33,6 +38,31 @@ class LocalDemoSeed implements ApplicationRunner {
                 VALUES ('20000000-0000-4000-8000-000000000019', ?, '1850515400018', 'Demo', 'Pacient', DATE '1985-05-15', 'M')
                 ON CONFLICT (id) DO NOTHING
                 """, patientUser);
+        seedClinicalHistory();
+    }
+
+    private void seedClinicalHistory() {
+        var today = LocalDate.now(clock);
+        var midnightUtc = today.atStartOfDay(clock.getZone()).withZoneSameInstant(ZoneOffset.UTC).toLocalDateTime();
+        jdbc.update("""
+                INSERT INTO appointments (id, patient_id, doctor_id, scheduled_at, status)
+                VALUES ('40000000-0000-4000-8000-000000000019', '20000000-0000-4000-8000-000000000019',
+                        '30000000-0000-4000-8000-000000000019', (NOW() AT TIME ZONE 'UTC') - INTERVAL '1 hour', 'COMPLETED')
+                ON CONFLICT (id) DO NOTHING
+                """);
+        jdbc.update("""
+                INSERT INTO consultations (id, appointment_id, va_od, va_os, iop_od, iop_os, biomicroscopy_notes, diagnosis_icd10)
+                VALUES ('50000000-0000-4000-8000-000000000019', '40000000-0000-4000-8000-000000000019',
+                        '0.8 cc', '0.9 cc', 19.5, 18.0, 'Segment anterior liniștit, cornee transparentă, cameră anterioară de profunzime medie.', 'H40.1')
+                ON CONFLICT (id) DO NOTHING
+                """);
+        jdbc.update("""
+                INSERT INTO treatment_plans (id, consultation_id, patient_id, medication_name, target_eye, drops_per_dose,
+                                             schedule_hours, start_date, end_date, activated_at, is_active)
+                VALUES ('10000000-0000-4000-8000-000000000019', '50000000-0000-4000-8000-000000000019',
+                        '20000000-0000-4000-8000-000000000019', 'Timolol 0.5%', 'AO', 1, '["10:00","20:00"]', ?, ?, ?, true)
+                ON CONFLICT (id) DO NOTHING
+                """, today, today.plusDays(30), midnightUtc);
     }
 
     private void account(UUID id, String email, String role, String hash) {

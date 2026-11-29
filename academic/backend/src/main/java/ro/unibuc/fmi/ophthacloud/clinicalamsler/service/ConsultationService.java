@@ -1,0 +1,68 @@
+package ro.unibuc.fmi.ophthacloud.clinicalamsler.service;
+
+import java.util.Locale;
+import java.util.UUID;
+import java.util.regex.Pattern;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import ro.unibuc.fmi.ophthacloud.clinicalamsler.dto.*;
+import ro.unibuc.fmi.ophthacloud.clinicalamsler.entity.ConsultationEntity;
+import ro.unibuc.fmi.ophthacloud.clinicalamsler.repository.ConsultationRepository;
+import ro.unibuc.fmi.ophthacloud.common.*;
+import ro.unibuc.fmi.ophthacloud.patientbooking.api.*;
+
+@Service
+@PreAuthorize("hasRole('DOCTOR')")
+@Transactional(readOnly = true)
+public class ConsultationService {
+    private static final Pattern ICD10 = Pattern.compile("[A-Z][0-9]{2}(\\.[0-9A-Z]{1,4})?");
+
+    private final ConsultationRepository consultations;
+    private final ClinicalAccess access;
+    private final PatientBookingQueryService booking;
+
+    ConsultationService(ConsultationRepository consultations, ClinicalAccess access, PatientBookingQueryService booking) {
+        this.consultations = consultations;
+        this.access = access;
+        this.booking = booking;
+    }
+
+    @Transactional
+    public CreateConsultationResponse create(CreateConsultationRequest request) {
+        var appointment = access.ownAppointment(request.appointmentId());
+        if (appointment.status() == AppointmentStatus.NO_SHOW) {
+            throw new BusinessRuleException("APPOINTMENT_NOT_DOCUMENTABLE", "Cannot document a missed appointment");
+        }
+        String code = request.diagnosisIcd10() == null ? "" : request.diagnosisIcd10().strip().toUpperCase(Locale.ROOT);
+        if (!ICD10.matcher(code).matches()) {
+            throw new BusinessRuleException("INVALID_ICD10", "Invalid ICD-10 diagnosis code");
+        }
+        if (consultations.existsByAppointmentId(appointment.appointmentId())) {
+            throw duplicateConsultation();
+        }
+        var consultation = new ConsultationEntity(request, code);
+        try {
+            consultations.saveAndFlush(consultation);
+        } catch (DataIntegrityViolationException ex) {
+            if (DatabaseConstraints.matches(ex, "consultations_appointment_id_key")) {
+                throw duplicateConsultation();
+            }
+            throw ex;
+        }
+        booking.markAppointmentCompleted(appointment.appointmentId());
+        return new CreateConsultationResponse(consultation.getId());
+    }
+
+    public ConsultationDto get(UUID id) {
+        var consultation = access.consultation(id);
+        var appointment = access.appointment(consultation.getAppointmentId());
+        access.requireAssignment(appointment.patientId());
+        return consultation.details(appointment);
+    }
+
+    private ConflictException duplicateConsultation() {
+        return new ConflictException("CONSULTATION_EXISTS", "Appointment already has a consultation");
+    }
+}
