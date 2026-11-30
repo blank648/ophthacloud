@@ -1,6 +1,7 @@
 import type { ApiErrorResponse } from '../types/api';
 
-export const USE_MOCKS = import.meta.env.VITE_USE_MOCKS !== 'false';
+// INT-01: API real implicit; mock-urile necesita opt-in explicit pentru dezvoltare.
+export const USE_MOCKS = import.meta.env.VITE_USE_MOCKS === 'true';
 export const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL as string | undefined) || '/api';
 
 let inMemoryAccessToken: string | null = null;
