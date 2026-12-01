@@ -35,8 +35,8 @@ describe('E1-IO-01 login and accessibility', () => {
 
   it.each([
     ['pacient.demo@ophthacloud.ro', 'Pacient'],
-    ['receptie.demo@ophthacloud.ro', 'Recepție'],
-    ['dr.popescu@ophthacloud.ro', 'Medic'],
+    ['receptie.demo@ophthacloud.ro', 'Programări'],
+    ['dr.popescu@ophthacloud.ro', 'Consultațiile mele'],
   ])('routes %s directly to the correct workspace', async (email, heading) => {
     renderApp();
     await userEvent.type(screen.getByLabelText(/Adresă de e-mail/), email);
@@ -68,7 +68,7 @@ describe('E1-IO-01 login and accessibility', () => {
   it('requires login for protected direct links', async () => {
     renderApp('/medic');
     expect(await screen.findByRole('heading', { name: 'Intră în cont' })).toBeTruthy();
-    expect(screen.queryByRole('heading', { name: 'Medic' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Consultațiile mele' })).toBeNull();
   });
 
   it('expires the session without an automatic retry loop', async () => {
@@ -76,7 +76,7 @@ describe('E1-IO-01 login and accessibility', () => {
     await userEvent.type(screen.getByLabelText(/Adresă de e-mail/), 'dr.popescu@ophthacloud.ro');
     await userEvent.type(screen.getByLabelText(/^Parolă/), 'OphthaDemo!2026#19');
     await userEvent.click(screen.getByRole('button', { name: 'Intră în cont' }));
-    await screen.findByRole('heading', { name: 'Medic' });
+    await screen.findByRole('heading', { name: 'Consultațiile mele' });
     vi.useFakeTimers();
     act(() => { vi.advanceTimersByTime(900_001); window.dispatchEvent(new Event('focus')); });
     expect(screen.getByRole('heading', { name: 'Intră în cont' })).toBeTruthy();

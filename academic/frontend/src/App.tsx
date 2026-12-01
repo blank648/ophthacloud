@@ -1,11 +1,14 @@
-import { useEffect, useRef } from 'react';
+import { lazy, Suspense, useEffect, useRef } from 'react';
 import { LogOut } from 'lucide-react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { AccessibilityBar } from './components/AccessibilityBar';
+import { USE_MOCKS } from './lib/apiClient';
 import { LoginPage } from './features/auth/LoginPage';
 import { SessionProvider, useSession } from './features/auth/SessionProvider';
 import logoHead from './assets/brand/ophthacloud-logo-head.svg';
 import type { UserRole } from './types/api';
+
+const ClinicalWorkspace = lazy(() => import('./features/clinical/ClinicalWorkspace'));
 
 const ROLE_HOME: Record<UserRole, string> = {
   PATIENT: '/pacient', RECEPTIONIST: '/receptie', DOCTOR: '/medic', ADMIN: '/administrare',
@@ -35,6 +38,12 @@ function AppShell() {
     if (previousPath.current !== location.pathname) mainRef.current?.focus();
     previousPath.current = location.pathname;
   }, [location.pathname, user]);
+
+  if (USE_MOCKS && user && location.pathname === ROLE_HOME[user.role] && (user.role === 'RECEPTIONIST' || user.role === 'DOCTOR')) {
+    return <Suspense fallback={<p role="status">Se încarcă spațiul de lucru…</p>}>
+      <ClinicalWorkspace key={user.userId} role={user.role === 'DOCTOR' ? 'doctor' : 'reception'} onSignOut={signOut} />
+    </Suspense>;
+  }
 
   return <div className={`app-shell ${user ? 'workspace-shell' : 'login-shell'}`}>
     {user && <a className="skip-link" href="#main-content">Sari la conținut</a>}
