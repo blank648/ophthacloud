@@ -91,7 +91,8 @@ public class AppointmentService {
         return entries.stream().map(entry -> {
             var a = entry.getAppointment().snapshot();
             return new AppointmentSummary(a.appointmentId(), a.patientId(), entry.getPatientName(), a.doctorId(),
-                    names.get(a.doctorId()), a.scheduledAt(), a.durationMin(), a.status());
+                    names.get(a.doctorId()), a.scheduledAt(), a.durationMin(), a.status(), entry.getPatientCnp(),
+                    entry.getPatientPhone(), entry.getPatientBirthDate(), entry.getPatientSex());
         }).toList();
     }
 }

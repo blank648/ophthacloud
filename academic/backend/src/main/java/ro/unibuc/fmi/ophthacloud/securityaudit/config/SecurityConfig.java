@@ -30,7 +30,7 @@ class SecurityConfig {
     SecurityFilterChain securityFilterChain(HttpSecurity http, JwtTokenService tokens, UserRepository users,
             @Qualifier("handlerExceptionResolver") HandlerExceptionResolver errors) throws Exception {
         var cors = new CorsConfiguration();
-        cors.setAllowedOrigins(List.of("http://localhost:5173"));
+        cors.setAllowedOrigins(List.of("http://localhost:5173", "http://127.0.0.1:5173"));
         cors.setAllowedMethods(List.of("GET", "POST", "PATCH", "OPTIONS"));
         cors.setAllowedHeaders(List.of("Authorization", "Content-Type", "X-Request-Id"));
         var origins = new UrlBasedCorsConfigurationSource();

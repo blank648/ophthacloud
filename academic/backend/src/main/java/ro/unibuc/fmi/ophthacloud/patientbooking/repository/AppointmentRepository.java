@@ -8,6 +8,8 @@ import ro.unibuc.fmi.ophthacloud.patientbooking.entity.AppointmentEntity;
 public interface AppointmentRepository extends JpaRepository<AppointmentEntity, UUID> {
     boolean existsByDoctorIdAndPatientId(UUID doctorId, UUID patientId);
 
+    List<AppointmentEntity> findByPatientIdOrderByScheduledAtDescId(UUID patientId);
+
     @Query(value = """
             select exists (select 1 from appointments where doctor_id = :doctorId
                 and tsrange(scheduled_at, scheduled_at + duration_min * interval '1 minute', '[)')
@@ -16,7 +18,8 @@ public interface AppointmentRepository extends JpaRepository<AppointmentEntity, 
     boolean overlaps(UUID doctorId, Instant startTime, Instant endTime);
 
     @Query("""
-            select a as appointment, concat(p.lastName, ' ', p.firstName) as patientName
+            select a as appointment, concat(p.lastName, ' ', p.firstName) as patientName,
+                   p.cnp as patientCnp, p.phone as patientPhone, p.birthDate as patientBirthDate, p.sex as patientSex
             from AppointmentEntity a join PatientEntity p on p.id = a.patientId
             where (cast(:doctor as java.util.UUID) is null or a.doctorId = :doctor)
               and (cast(:patient as java.util.UUID) is null or a.patientId = :patient)
@@ -29,5 +32,9 @@ public interface AppointmentRepository extends JpaRepository<AppointmentEntity, 
     interface Entry {
         AppointmentEntity getAppointment();
         String getPatientName();
+        String getPatientCnp();
+        String getPatientPhone();
+        LocalDate getPatientBirthDate();
+        String getPatientSex();
     }
 }

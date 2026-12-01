@@ -26,6 +26,12 @@ public class ClinicalController {
         return consultations.create(request);
     }
 
+    @GetMapping("/consultations")
+    public List<ConsultationDto> consultations(@RequestParam(required = false) UUID appointmentId,
+            @RequestParam(required = false) UUID patientId) {
+        return consultations.list(appointmentId, patientId);
+    }
+
     @GetMapping("/consultations/{id}")
     public ConsultationDto consultation(@PathVariable UUID id) {
         return consultations.get(id);

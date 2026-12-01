@@ -5,6 +5,9 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.*;
 import org.hibernate.exception.ConstraintViolationException;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import ro.unibuc.fmi.ophthacloud.clinicalamsler.controller.ClinicalController;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.*;
@@ -20,6 +23,8 @@ import ro.unibuc.fmi.ophthacloud.securityaudit.api.*;
 
 import static org.assertj.core.api.Assertions.*;
 import static org.mockito.Mockito.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 class ConsultationServiceTest {
     private final UUID doctor = UUID.randomUUID(), patient = UUID.randomUUID(), visit = UUID.randomUUID();
@@ -113,6 +118,64 @@ class ConsultationServiceTest {
         assertThatThrownBy(() -> service.create(request("H40"))).isInstanceOf(ConflictException.class)
                 .extracting("code").isEqualTo("CONSULTATION_EXISTS");
         verify(booking, never()).markAppointmentCompleted(any());
+    }
+
+    private MockMvc lookupApi() {
+        return MockMvcBuilders.standaloneSetup(new ClinicalController(service, mock(TreatmentPlanService.class)))
+                .setControllerAdvice(new GlobalExceptionHandler()).build();
+    }
+
+    @Test
+    void appointmentLookupReturnsDocumentedVisitAndTakesPrecedenceOverPatientFilter() throws Exception {
+        appointment(doctor, AppointmentStatus.COMPLETED);
+        when(booking.isDoctorAssignedToPatient(doctor, patient)).thenReturn(true);
+        var consultation = new ConsultationEntity(request("H40"), "H40");
+        when(consultations.findByAppointmentIdIn(List.of(visit))).thenReturn(List.of(consultation));
+        lookupApi().perform(get("/api/consultations").param("appointmentId", visit.toString())
+                        .param("patientId", UUID.randomUUID().toString()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].consultationId").value(consultation.getId().toString()));
+    }
+
+    @Test
+    void undocumentedAppointmentReturnsEmptyArray() throws Exception {
+        appointment(doctor, AppointmentStatus.SCHEDULED);
+        when(booking.isDoctorAssignedToPatient(doctor, patient)).thenReturn(true);
+        lookupApi().perform(get("/api/consultations").param("appointmentId", visit.toString()))
+                .andExpect(status().isOk()).andExpect(content().json("[]", true));
+    }
+
+    @Test
+    void lookupHidesMissingAppointmentsAndUnassignedPatients() throws Exception {
+        appointment(doctor, AppointmentStatus.COMPLETED);
+        var api = lookupApi();
+        api.perform(get("/api/consultations").param("appointmentId", UUID.randomUUID().toString()))
+                .andExpect(status().isNotFound());
+        api.perform(get("/api/consultations").param("appointmentId", visit.toString())).andExpect(status().isNotFound());
+        api.perform(get("/api/consultations").param("patientId", patient.toString())).andExpect(status().isNotFound());
+        verifyNoInteractions(consultations);
+        verify(booking, never()).findAppointmentsByPatientId(any());
+    }
+
+    @Test
+    void patientLookupIncludesDocumentedVisitsFromAssignedPatientsHistory() throws Exception {
+        var documented = appointment(UUID.randomUUID(), AppointmentStatus.COMPLETED);
+        var pending = new AppointmentSnapshotDto(UUID.randomUUID(), patient, doctor, Instant.now(), 30, AppointmentStatus.SCHEDULED);
+        when(booking.isDoctorAssignedToPatient(doctor, patient)).thenReturn(true);
+        when(booking.findAppointmentsByPatientId(patient)).thenReturn(List.of(pending, documented));
+        var consultation = new ConsultationEntity(request("H40"), "H40");
+        when(consultations.findByAppointmentIdIn(List.of(pending.appointmentId(), visit))).thenReturn(List.of(consultation));
+        lookupApi().perform(get("/api/consultations").param("patientId", patient.toString()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].appointmentId").value(visit.toString()))
+                .andExpect(jsonPath("$[0].doctorId").value(documented.doctorId().toString()));
+    }
+
+    @Test
+    void missingFiltersReturnDomainError() throws Exception {
+        lookupApi().perform(get("/api/consultations")).andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.code").value("CONSULTATION_FILTER_REQUIRED"));
+        verifyNoInteractions(booking, consultations);
     }
 
     @Test

@@ -3,6 +3,7 @@ package ro.unibuc.fmi.ophthacloud.patientbooking.entity;
 import jakarta.persistence.*;
 import ro.unibuc.fmi.ophthacloud.patientbooking.dto.CreatePatientRequest;
 import ro.unibuc.fmi.ophthacloud.patientbooking.dto.PatientSummary;
+import ro.unibuc.fmi.ophthacloud.securityaudit.api.UserAccountInfo;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.UUID;
@@ -71,7 +72,7 @@ public class PatientEntity {
         return userId;
     }
 
-    public PatientSummary summary() {
-        return new PatientSummary(id, cnp, lastName, firstName, phone, birthDate, sex);
+    public PatientSummary summary(UserAccountInfo account) {
+        return new PatientSummary(id, cnp, lastName, firstName, phone, birthDate, sex, account.email(), account.active());
     }
 }

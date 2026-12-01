@@ -40,6 +40,17 @@ class UserAccountServiceTest {
     }
 
     @Test
+    void indexesBothActiveAndSuspendedAccountInfoById() {
+        var active = new UserAccountInfo(UUID.randomUUID(), "active@example.test", true);
+        var suspended = new UserAccountInfo(UUID.randomUUID(), "suspended@example.test", false);
+        var ids = List.of(active.userId(), suspended.userId());
+        when(users.accountInfoByIds(ids)).thenReturn(List.of(suspended, active));
+        assertThat(service.findAccountsByIds(ids)).containsExactlyInAnyOrderEntriesOf(
+                Map.of(active.userId(), active, suspended.userId(), suspended));
+        verify(users).accountInfoByIds(ids);
+    }
+
+    @Test
     void onlyActiveDoctorsAreListedAndEligible() {
         var doctor = mock(UserEntity.class);
         var id = UUID.randomUUID();

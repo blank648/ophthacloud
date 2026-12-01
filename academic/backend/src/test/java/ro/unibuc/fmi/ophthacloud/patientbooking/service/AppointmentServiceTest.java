@@ -72,6 +72,26 @@ class AppointmentServiceTest {
     }
 
     @Test
+    void scheduleIncludesPatientDemographicsFromTheJoinedRow() {
+        prepare(UserRole.RECEPTIONIST);
+        var appointment = new AppointmentEntity(patient, doctor, start, 30);
+        var row = mock(AppointmentRepository.Entry.class);
+        var birthDate = LocalDate.of(1985, 5, 15);
+        when(row.getAppointment()).thenReturn(appointment);
+        when(row.getPatientName()).thenReturn("Demo Pacient");
+        when(row.getPatientCnp()).thenReturn("1850515400018");
+        when(row.getPatientPhone()).thenReturn("+40722000019");
+        when(row.getPatientBirthDate()).thenReturn(birthDate);
+        when(row.getPatientSex()).thenReturn("M");
+        when(appointments.schedule(null, null, null, null)).thenReturn(List.of(row));
+        when(accounts.findDoctorsById(Set.of(doctor))).thenReturn(List.of(new DoctorAccountDto(doctor, "dr@test.ro", "Doctor")));
+        assertThat(service.list(null, null, null, null)).containsExactly(new AppointmentSummary(
+                appointment.snapshot().appointmentId(), patient, "Demo Pacient", doctor, "Doctor", start, 30,
+                AppointmentStatus.SCHEDULED, "1850515400018", "+40722000019", birthDate, "M"));
+        verifyNoInteractions(patients);
+    }
+
+    @Test
     void rejectsInactiveOrUnknownDoctor() {
         prepare(UserRole.RECEPTIONIST);
         assertThatThrownBy(() -> service.book(new CreateAppointmentRequest(patient, UUID.randomUUID(), start, 30)))

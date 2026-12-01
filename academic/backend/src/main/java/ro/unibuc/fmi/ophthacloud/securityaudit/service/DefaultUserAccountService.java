@@ -2,6 +2,8 @@ package ro.unibuc.fmi.ophthacloud.securityaudit.service;
 
 import java.security.SecureRandom;
 import java.util.*;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -72,6 +74,15 @@ public class DefaultUserAccountService implements UserAccountService {
     @Override
     public List<DoctorAccountDto> findDoctorsById(Collection<UUID> ids) {
         return users.findByRoleAndIdIn(UserRole.DOCTOR, ids).stream().map(this::doctor).toList();
+    }
+
+    @Override
+    public Map<UUID, UserAccountInfo> findAccountsByIds(Collection<UUID> userIds) {
+        if (userIds.isEmpty()) {
+            return Map.of();
+        }
+        return users.accountInfoByIds(userIds).stream()
+                .collect(Collectors.toMap(UserAccountInfo::userId, Function.identity()));
     }
 
     private DoctorAccountDto doctor(UserEntity account) {
