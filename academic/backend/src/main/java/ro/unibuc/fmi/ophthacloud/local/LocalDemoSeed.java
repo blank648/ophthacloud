@@ -38,6 +38,10 @@ class LocalDemoSeed implements ApplicationRunner {
                 VALUES ('20000000-0000-4000-8000-000000000019', ?, '1850515400018', 'Demo', 'Pacient', DATE '1985-05-15', 'M')
                 ON CONFLICT (id) DO NOTHING
                 """, patientUser);
+        jdbc.update("""
+                UPDATE patients SET phone = '+40722000019'
+                WHERE id = '20000000-0000-4000-8000-000000000019' AND phone IS NULL
+                """);
         seedClinicalHistory();
     }
 

@@ -1,8 +1,11 @@
 package ro.unibuc.fmi.ophthacloud.clinicalamsler.service;
 
+import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
+import java.util.function.Function;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
@@ -53,6 +56,29 @@ public class ConsultationService {
         }
         booking.markAppointmentCompleted(appointment.appointmentId());
         return new CreateConsultationResponse(consultation.getId());
+    }
+
+    public List<ConsultationDto> list(UUID appointmentId, UUID patientId) {
+        List<AppointmentSnapshotDto> appointments;
+        if (appointmentId != null) {
+            var appointment = access.appointment(appointmentId);
+            access.requireAssignment(appointment.patientId());
+            appointments = List.of(appointment);
+        } else {
+            if (patientId == null) {
+                throw new BusinessRuleException("CONSULTATION_FILTER_REQUIRED", "Provide an appointment or patient ID");
+            }
+            access.requireAssignment(patientId);
+            appointments = booking.findAppointmentsByPatientId(patientId);
+        }
+        if (appointments.isEmpty()) {
+            return List.of();
+        }
+        var ids = appointments.stream().map(AppointmentSnapshotDto::appointmentId).toList();
+        var byAppointment = consultations.findByAppointmentIdIn(ids).stream()
+                .collect(Collectors.toMap(ConsultationEntity::getAppointmentId, Function.identity()));
+        return appointments.stream().filter(a -> byAppointment.containsKey(a.appointmentId()))
+                .map(a -> byAppointment.get(a.appointmentId()).details(a)).toList();
     }
 
     public ConsultationDto get(UUID id) {

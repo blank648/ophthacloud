@@ -1,5 +1,6 @@
 package ro.unibuc.fmi.ophthacloud.patientbooking.service;
 
+import java.util.List;
 import java.util.UUID;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -20,13 +21,15 @@ public class PatientSearchService {
     private final AppointmentService appointments;
     private final PatientBookingQueryService queries;
     private final CurrentUserProvider current;
+    private final UserAccountService accounts;
 
     public PatientSearchService(PatientRepository patients, AppointmentService appointments,
-            PatientBookingQueryService queries, CurrentUserProvider current) {
+            PatientBookingQueryService queries, CurrentUserProvider current, UserAccountService accounts) {
         this.patients = patients;
         this.appointments = appointments;
         this.queries = queries;
         this.current = current;
+        this.accounts = accounts;
     }
 
     private UUID doctorScope() {
@@ -41,8 +44,23 @@ public class PatientSearchService {
         size = Math.min(size, 50);
         String q = query == null || query.isBlank() ? null : query.trim();
         String pattern = q == null ? null : "%" + q.replace("!", "!!").replace("%", "!%").replace("_", "!_") + "%";
-        var results = patients.search(doctorScope(), q, pattern, PageRequest.of(page, size));
-        return new PagedResponse<>(results.map(PatientRepository.SearchResult::summary).getContent(), page, size, results.getTotalElements());
+        var results = patients.search(doctorScope(), q, pattern, phonePrefix(q), PageRequest.of(page, size));
+        var userIds = results.stream().map(PatientRepository.SearchResult::getUserId).toList();
+        var byId = accounts.findAccountsByIds(userIds);
+        var items = results.stream().map(row -> row.summary(byId.get(row.getUserId()))).toList();
+        return new PagedResponse<>(items, page, size, results.getTotalElements());
+    }
+
+    private String phonePrefix(String q) {
+        if (q == null) {
+            return null;
+        }
+        var compact = q.replaceAll("[ ()-]", "");
+        if (!compact.matches("[+]?[0-9]+")) {
+            return null;
+        }
+        var digits = compact.replace("+", "");
+        return digits.replaceFirst("^(40|0)(?=7)", "") + "%";
     }
 
     public PatientDetails details(UUID id) {
@@ -50,8 +68,10 @@ public class PatientSearchService {
         if (doctor != null && !queries.isDoctorAssignedToPatient(doctor, id)) {
             throw new ResourceNotFoundException("Patient not found");
         }
-        var p = patients.findById(id).orElseThrow(() -> new ResourceNotFoundException("Patient not found")).summary();
+        var patient = patients.findById(id).orElseThrow(() -> new ResourceNotFoundException("Patient not found"));
+        var account = accounts.findAccountsByIds(List.of(patient.getUserId())).get(patient.getUserId());
+        var p = patient.summary(account);
         return new PatientDetails(id, p.cnp(), p.lastName(), p.firstName(), p.phone(), p.birthDate(), p.sex(),
-                appointments.list(doctor, id, null, null));
+                appointments.list(doctor, id, null, null), p.email(), p.accountActive());
     }
 }

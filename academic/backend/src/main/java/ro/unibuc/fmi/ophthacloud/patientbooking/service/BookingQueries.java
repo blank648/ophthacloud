@@ -35,6 +35,12 @@ public class BookingQueries implements PatientBookingQueryService {
     }
 
     @Override
+    public List<AppointmentSnapshotDto> findAppointmentsByPatientId(UUID patientId) {
+        return appointments.findByPatientIdOrderByScheduledAtDescId(patientId).stream()
+                .map(AppointmentEntity::snapshot).toList();
+    }
+
+    @Override
     @Transactional
     public void markAppointmentCompleted(UUID appointmentId) {
         appointments.findById(appointmentId)

@@ -59,7 +59,7 @@ class TreatmentPlanServiceTest {
         setupVisit();
         var response = service.create(request(List.of("23:59", "00:00"), null));
         var dto = savedPlan();
-        assertThat(response).isEqualTo(new CreateTreatmentPlanResponse(dto.planId(), patient));
+        assertThat(response).isEqualTo(new CreateTreatmentPlanResponse(dto.planId(), patient, List.of()));
         assertThat(dto).isEqualTo(new TreatmentPlanDto(response.planId(), consultation.getId(), patient, "Timolol",
                 TargetEye.AO, 1, List.of("00:00", "23:59"), spring.minusDays(2), spring.plusDays(2),
                 clock.instant(), null, true));
@@ -120,13 +120,36 @@ class TreatmentPlanServiceTest {
         var previous = new TreatmentPlanEntity(request(List.of("10:00"), null), patient, List.of("10:00"),
                 clock.instant().minusSeconds(60));
         when(plans.findByIdAndPatientId(previous.getId(), patient)).thenReturn(Optional.of(previous));
-        service.create(request(List.of("20:00"), previous.getId()));
+        var request = request(List.of("10:05"), previous.getId());
+        when(plans.overlapping(patient, request.startDate(), request.endDate())).thenReturn(List.of(previous));
+        assertThat(service.create(request).clinicalWarnings()).isEmpty();
         var replacement = savedPlan();
         assertThat(previous.details().active()).isFalse();
         assertThat(previous.details().stoppedAt()).isEqualTo(replacement.activatedAt());
         assertThat(replacement.active()).isTrue();
         assertThat(replacement.stoppedAt()).isNull();
         assertThat(replacement.planId()).isNotEqualTo(previous.getId());
+    }
+
+    @ParameterizedTest
+    @CsvSource({"OD,OD,10:00,true", "AO,OD,10:05,true", "OS,AO,09:51,true", "AO,AO,10:09,true",
+            "OD,OS,10:05,false", "OS,OS,10:10,false", "AO,OD,09:45,false"})
+    void warnsForDosesLessThanTenMinutesApartOnAnOverlappingEye(TargetEye existingEye, TargetEye newEye,
+            String hour, boolean warningExpected) {
+        setupVisit();
+        var existingRequest = new CreateTreatmentPlanRequest(consultation.getId(), "Timolol 0.5%", existingEye, 1,
+                List.of("10:00"), spring.minusDays(1), spring, null);
+        var existing = new TreatmentPlanEntity(existingRequest, patient, existingRequest.scheduleHours(), clock.instant());
+        var next = new CreateTreatmentPlanRequest(consultation.getId(), "Alt colir", newEye, 1,
+                List.of(hour), spring, spring.plusDays(1), null);
+        when(plans.overlapping(patient, next.startDate(), next.endDate())).thenReturn(List.of(existing));
+        var warnings = service.create(next).clinicalWarnings();
+        if (warningExpected) {
+            assertThat(warnings).singleElement().asString().contains("Timolol 0.5%", "10:00", "10 minute");
+        } else {
+            assertThat(warnings).isEmpty();
+        }
+        verify(plans).save(any());
     }
 
     @Test
