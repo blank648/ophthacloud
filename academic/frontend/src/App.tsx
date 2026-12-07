@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useRef } from 'react';
 import { LogOut } from 'lucide-react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { AccessibilityBar } from './components/AccessibilityBar';
+import { PatientDashboard } from './features/patient/PatientDashboard';
 import { USE_MOCKS } from './lib/apiClient';
 import { LoginPage } from './features/auth/LoginPage';
 import { SessionProvider, useSession } from './features/auth/SessionProvider';
@@ -19,8 +20,13 @@ const ROLE_LABEL: Record<UserRole, string> = {
 
 function Workspace({ role }: { role: UserRole }) {
   const { user } = useSession();
+  const { search } = useLocation();
   if (!user) return <Navigate to="/autentificare" replace />;
   if (user.role !== role) return <Navigate to={ROLE_HOME[user.role]} replace />;
+  if (role === 'PATIENT' && USE_MOCKS) {
+    const scenario = new URLSearchParams(search).get('demo');
+    return <PatientDashboard key={`${user.userId}:${scenario}`} scenario={scenario} />;
+  }
   return <section className="workspace" aria-labelledby="workspace-title">
     <h1 id="workspace-title">{ROLE_LABEL[role]}</h1>
     <p>Te-ai autentificat cu succes.</p>

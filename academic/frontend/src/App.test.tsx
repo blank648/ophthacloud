@@ -34,7 +34,7 @@ describe('E1-IO-01 login and accessibility', () => {
   });
 
   it.each([
-    ['pacient.demo@ophthacloud.ro', 'Pacient'],
+    ['pacient.demo@ophthacloud.ro', 'Tratamentul de azi'],
     ['receptie.demo@ophthacloud.ro', 'Programări'],
     ['dr.popescu@ophthacloud.ro', 'Consultațiile mele'],
   ])('routes %s directly to the correct workspace', async (email, heading) => {
@@ -42,7 +42,7 @@ describe('E1-IO-01 login and accessibility', () => {
     await userEvent.type(screen.getByLabelText(/Adresă de e-mail/), email);
     await userEvent.type(screen.getByLabelText(/^Parolă/), 'OphthaDemo!2026#19');
     await userEvent.click(screen.getByRole('button', { name: 'Intră în cont' }));
-    expect(await screen.findByRole('heading', { name: heading })).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: heading }, { timeout: 5000 })).toBeTruthy();
     expect(getAccessToken()).toBeTruthy();
     await userEvent.click(screen.getByRole('button', { name: 'Ieși din cont' }));
     expect(await screen.findByRole('heading', { name: 'Intră în cont' })).toBeTruthy();
@@ -57,7 +57,7 @@ describe('E1-IO-01 login and accessibility', () => {
     await userEvent.type(screen.getByLabelText(/Adresă de e-mail/), 'pacient.demo@ophthacloud.ro');
     await userEvent.type(screen.getByLabelText(/^Parolă/), 'OphthaDemo!2026#19');
     await userEvent.click(screen.getByRole('button', { name: 'Intră în cont' }));
-    await screen.findByRole('heading', { name: 'Pacient' });
+    await screen.findByRole('heading', { name: 'Tratamentul de azi' });
     await waitFor(() => expect(document.documentElement.dataset.highContrast).toBe('true'));
     expect(document.documentElement.style.getPropertyValue('--font-scale')).toBe('1.2');
     await userEvent.click(screen.getByRole('button', { name: 'Ieși din cont' }));
