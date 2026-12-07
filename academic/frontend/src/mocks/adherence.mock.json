@@ -4,26 +4,26 @@
       "clinicDate": "2026-12-16",
       "nextDose": {
         "planId": "10000000-0000-4000-8000-000000000019",
-        "medicationName": "Timolol 0.5%",
+        "medicationName": "Timolol Eipico 5 mg/ml",
         "targetEye": "AO",
         "dropsPerDose": 1,
-        "scheduledFor": "2026-12-16T08:00:00Z",
-        "localTime": "10:00"
+        "scheduledFor": "2026-12-16T06:00:00Z",
+        "localTime": "08:00"
       },
       "doses": [
         {
           "planId": "10000000-0000-4000-8000-000000000019",
-          "medicationName": "Timolol 0.5%",
+          "medicationName": "Timolol Eipico 5 mg/ml",
           "targetEye": "AO",
           "dropsPerDose": 1,
-          "scheduledFor": "2026-12-16T08:00:00Z",
-          "localTime": "10:00",
+          "scheduledFor": "2026-12-16T06:00:00Z",
+          "localTime": "08:00",
           "status": "PENDING",
           "confirmedAt": null
         },
         {
           "planId": "10000000-0000-4000-8000-000000000019",
-          "medicationName": "Timolol 0.5%",
+          "medicationName": "Timolol Eipico 5 mg/ml",
           "targetEye": "AO",
           "dropsPerDose": 1,
           "scheduledFor": "2026-12-16T18:00:00Z",
@@ -45,17 +45,17 @@
       "doses": [
         {
           "planId": "10000000-0000-4000-8000-000000000019",
-          "medicationName": "Timolol 0.5%",
+          "medicationName": "Timolol Eipico 5 mg/ml",
           "targetEye": "AO",
           "dropsPerDose": 1,
-          "scheduledFor": "2026-12-16T08:00:00Z",
-          "localTime": "10:00",
+          "scheduledFor": "2026-12-16T06:00:00Z",
+          "localTime": "08:00",
           "status": "CONFIRMED_ON_TIME",
-          "confirmedAt": "2026-12-16T08:05:00Z"
+          "confirmedAt": "2026-12-16T06:05:00Z"
         },
         {
           "planId": "10000000-0000-4000-8000-000000000019",
-          "medicationName": "Timolol 0.5%",
+          "medicationName": "Timolol Eipico 5 mg/ml",
           "targetEye": "AO",
           "dropsPerDose": 1,
           "scheduledFor": "2026-12-16T18:00:00Z",
@@ -86,11 +86,11 @@
   "confirm": {
     "request": {
       "planId": "10000000-0000-4000-8000-000000000019",
-      "scheduledFor": "2026-12-16T08:00:00Z"
+      "scheduledFor": "2026-12-16T06:00:00Z"
     },
     "response": {
       "status": "CONFIRMED_ON_TIME",
-      "confirmedAt": "2026-12-16T08:05:00Z",
+      "confirmedAt": "2026-12-16T06:05:00Z",
       "confirmedToday": 1,
       "expectedToday": 2,
       "dailyProgressPercent": 50,
@@ -113,9 +113,9 @@
       "items": [
         {
           "planId": "10000000-0000-4000-8000-000000000019",
-          "medicationName": "Timolol 0.5%",
-          "scheduledFor": "2026-12-16T08:00:00Z",
-          "confirmedAt": "2026-12-16T08:05:00Z",
+          "medicationName": "Timolol Eipico 5 mg/ml",
+          "scheduledFor": "2026-12-16T06:00:00Z",
+          "confirmedAt": "2026-12-16T06:05:00Z",
           "status": "CONFIRMED_ON_TIME"
         }
       ],

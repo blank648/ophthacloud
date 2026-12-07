@@ -1,0 +1,159 @@
+.patient-dashboard {
+  display: grid;
+  gap: clamp(10px, 2vw, 24px);
+  width: 100%;
+  align-items: start;
+  margin-inline: auto;
+  padding-block: .35rem .7rem;
+}
+
+.patient-dashboard h1 { font-size: 1.65rem; font-weight: 650; line-height: 1.2; }
+.patient-dose-panel {
+  box-sizing: border-box;
+  min-block-size: var(--confirmation-height, auto);
+  align-content: start;
+  display: grid;
+  gap: .4rem;
+  padding: clamp(12px, 2.5vw, 32px);
+  border: 1px solid var(--soft-line);
+  border-radius: 16px;
+  background: var(--surface);
+  overflow-wrap: anywhere;
+}
+
+.patient-dose-panel h2, .patient-dose-time, .patient-confirm {
+  display: flex;
+  align-items: center;
+  gap: .5em;
+  flex-wrap: wrap;
+}
+
+.patient-dose-panel h2 { font-weight: 650; }
+.patient-dose-panel svg { flex: 0 0 26px; width: 26px; height: 26px; }
+.patient-medication { font-size: 1.25rem; font-weight: 650; }
+.patient-dose-time time { font-weight: 650; font-variant-numeric: tabular-nums; }
+.patient-dashboard .patient-confirm { min-height: 48px; margin-block-start: .45rem; justify-content: center; }
+
+.patient-confirm {
+  padding: .55rem .85rem;
+  border: 1px solid var(--primary);
+  border-radius: var(--radius);
+  background: var(--primary);
+  color: var(--on-primary);
+  font-weight: 650;
+}
+.patient-confirm:hover:not(:disabled) { background: var(--hover); border-color: var(--hover); }
+.patient-confirm:disabled { background: var(--disabled); color: var(--disabled-text); cursor: wait; }
+.patient-dose-state { color: var(--muted); font-size: .9rem; }
+.patient-dashboard .patient-confirm { min-height: 48px; }
+.patient-dose-list { margin: 0; padding: 0; list-style: none; }
+.patient-dose-list li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .25rem .75rem;
+  padding-block: .45rem;
+  border-top: 1px solid var(--soft-line);
+}
+.patient-dose-list time { font-weight: 650; font-variant-numeric: tabular-nums; }
+.patient-dose-state { margin-inline-start: auto; }
+
+.patient-dose-panel h2 svg { flex-basis: 34px; width: 34px; height: 34px; color: var(--link-hover); }
+:root[data-high-contrast='true'] .patient-dose-panel h2 svg { color: var(--primary); }
+.patient-progress { display: grid; gap: .3rem; }
+.patient-streak { color: var(--muted); font-size: .9rem; }
+.workspace-shell:has(.patient-dashboard) .main-content { width: calc(100% - clamp(24px, 6vw, 112px)); }
+@media (min-width: 700px) {
+  .patient-dashboard { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .patient-dashboard-heading { grid-column: 1 / -1; }
+  .patient-dashboard:not(:has(.patient-day)) .patient-next-dose { grid-column: 1 / -1; }
+}
+@media (max-width: 699px) {
+  .workspace-shell:has(.patient-dashboard) .account-role { display: none; }
+  .patient-dashboard h1 { font-size: 1.4rem; }
+  .patient-dose-list li { font-size: .9rem; }
+}
+
+
+.patient-dose-progress {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  row-gap: 8px;
+  width: min(100%, 22rem);
+  min-width: 0;
+  flex: 1 1 120px;
+  margin-inline-start: auto;
+  padding-block: 4px;
+}
+
+.patient-progress-step {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  flex: 0 0 22px;
+  height: 22px;
+  border: 2px solid var(--line);
+  border-radius: 50%;
+  background: var(--surface);
+}
+.patient-progress-step + .patient-progress-step { margin-inline-start: clamp(8px, 3vw, 40px); }
+.patient-progress-step + .patient-progress-step::before {
+  content: '';
+  position: absolute;
+  inset-inline-end: 100%;
+  width: clamp(8px, 3vw, 40px);
+  height: 2px;
+  background: var(--line);
+}
+.patient-progress-step[data-state='next']::after {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--line);
+}
+.patient-progress-step[data-state='confirmed'] { background: var(--link-hover); border-color: var(--link-hover); }
+:root[data-high-contrast='true'] .patient-progress-step[data-state='confirmed'] { background: var(--primary); border-color: var(--primary); }
+.patient-progress-step svg { flex: none; width: 14px; height: 14px; color: var(--surface); stroke-width: 3; }
+:root[data-high-contrast='true'] .patient-progress-step svg { color: #000; }
+.patient-dose-details { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem 1.5rem; margin-block: .35rem; }
+.patient-dose-time time { display: block; font-size: 1.2rem; }
+.patient-progress { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem 1rem; margin-block: .35rem .65rem; }
+.patient-streak { display: flex; align-items: center; gap: .5rem; }
+.patient-streak svg { flex: 0 0 24px; width: 24px; height: 24px; color: var(--link-hover); }
+:root[data-high-contrast='true'] .patient-streak svg { color: var(--primary); }
+@media (min-width: 700px) {
+  .patient-dashboard { align-items: stretch; }
+  .patient-dose-panel { align-content: start; }
+}
+
+.patient-medication-row { display: flex; align-items: center; gap: .3rem; min-width: 0; }
+.patient-dashboard .leaflet-toggle { display: grid; place-items: center; width: 48px; height: 48px; border: 0; border-radius: 8px; background: transparent; color: var(--text); }
+.patient-dashboard .leaflet-toggle:hover { background: var(--control-hover-bg); }
+.patient-dashboard .leaflet-toggle svg { width: 22px; height: 22px; }
+.leaflet-popover {
+  z-index: 100;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: min(24ch, calc(100vw - 16px));
+  padding: .65rem .85rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 3px 12px #0002;
+}
+.leaflet-popover a { color: var(--link-hover); text-decoration: underline; }
+.leaflet-popover small { display: block; color: var(--muted); font-size: .85rem; }
+:root[data-high-contrast='true'] .leaflet-popover a { color: var(--primary); }
+
+.patient-next-dose[data-complete='true'] {
+  place-content: center;
+  text-align: center;
+}
+
+.patient-next-dose[data-complete='true'] h2 {
+  flex-direction: column;
+  gap: .65em;
+}
