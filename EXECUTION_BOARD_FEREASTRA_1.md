@@ -64,7 +64,7 @@
   - **DoD:** `POST/GET /api/consultations` (AV OD/OS, TIO mmHg, biomicroscopie, ICD-10, doar medicul programat) și `POST/GET /api/treatment-plans` (derivare `patient_id`, validare `schedule_hours` `HH:mm`, versionare `replacesPlanId`).
 - [x] **`E1-IO-02`** | **Iovan** | Branch: `feat/fe-e05-e06-clinical` | Dep: `E1-IO-01` | Termen: **1 dec** *(Finalizat 1 dec — PR #3)*
   - **DoD:** Ecranele `E-05` (Recepție: validator CNP live, creare pacient cu afișare unică credențiale, căutare, agendă cu eroare explicită la suprapunere) și `E-06` (Medic: consultație, editor rețetă cu ore, tabel + grafic aderență) gata pe mock data.
-- [ ] **`INT-02`** | **Iovan + Adrian** | Branch: `feat/int-02-clinical-live` | Dep: `E1-AD-03`, `E1-IO-02` | Termen: **1–2 dec**
+- [x] **`INT-02`** | **Iovan + Adrian** | Branch: `feat/int-02-clinical-live` | Dep: `E1-AD-03`, `E1-IO-02` | Termen: **1–2 dec** *(Finalizat 8 dec — 46 teste Vitest + E2E live Chromium & PostgreSQL 16)*
   - **DoD (Legare FE–BE #2 — Recepție & Medic):** `E-05` și `E-06` (fără sumarul real de aderență încă) operează pe API-ul real și salvează pacientul, programarea, consultația și rețeta în PostgreSQL 16.
 - [x] **`E1-DO-01`** | **Dobrescu** | Branch: `feat/gamification-adherence` | Dep: `E0-03` | Termen: **3 dec** *(Finalizat 3 dec — PR #4, 138 teste + probat live pe PostgreSQL 16 cu dublu-click concurent)*
   - **DoD:** `GET /api/adherence/today` (doze dinamice din `schedule_hours` în `[activated_at, stopped_at)`), `POST /api/adherence/confirm` (`±120 min` = `CONFIRMED_ON_TIME` 10p, `>+120 min` azi = `CONFIRMED_LATE` 5p, altfel `422 DOSE_WINDOW_CLOSED`, idempotent la dublu-click), *Basic Streak* și `GET /api/adherence/{patientId}/summary` + suită unitară `JUnit 5 + Mockito` (1–2 manuale + extindere AI).
