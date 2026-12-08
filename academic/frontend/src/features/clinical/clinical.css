@@ -4,8 +4,7 @@
 .clinical button, .clinical input, .clinical select { min-height: 48px; }
 .clinical select, .clinical input:not([type='checkbox']), .clinical textarea { min-width: 0; max-width: 100%; border: 1px solid var(--line); border-radius: 8px; color: var(--text); background: var(--surface); padding: 10px 12px; }
 .clinical button { color: var(--text); }
-.clinical input:focus, .clinical input:focus-visible, .clinical textarea:focus, .clinical textarea:focus-visible { outline: none; box-shadow: none; }
-.clinical select:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.clinical input:focus-visible, .clinical textarea:focus-visible, .clinical select:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .clinical button:focus-visible, .clinical a:focus-visible { outline-offset: 3px; }
 .clinical h1 { font-size: 1.8rem; line-height: 1.2; font-weight: 600; letter-spacing: -0.03em; }
 .clinical h2 { font-size: 1.05rem; line-height: 1.4; font-weight: 600; }
@@ -485,3 +484,22 @@ html:has(.clinical), body:has(.clinical), .clinical * { scrollbar-width: auto; }
 @media (max-width: 760px) { .clinical .clinic-header-actions { flex-basis: 100px; width: auto; max-width: none; gap: 4px; } }
 
 .clinical-demo-note { margin: 0 0 12px; color: var(--muted); font-size: .75rem; }
+
+.clinical-query-feedback { margin: 16px; }
+.panel-form > .clinical-query-feedback, .doctor-form > .clinical-query-feedback { margin-inline: 0; }
+.patient-aside > .clinical-query-feedback, .patient-aside > .credential-panel, .patient-history { grid-column: 1 / -1; }
+.patient-aside > .credential-panel { min-width: 0; margin: 0 16px 16px; padding: 16px; }
+.patient-aside .credential-panel button { max-width: 100%; }
+.patient-history { padding: 0 24px 20px; }
+.patient-history ul, .active-plans ul, .clinic-warning ul { margin-block: 8px 0; padding-inline-start: 1.25em; }
+.patient-history li { font-size: 0.8rem; }
+.patient-history li > span { display: block; }
+.patient-history li + li, .clinic-warning li + li { margin-top: 8px; }
+.active-plans { margin-bottom: 20px; }
+.treatment-result { margin-block: 16px; }
+.treatment-result > .clinic-notice { margin-bottom: 8px; padding: 12px; }
+.clinic-warning { background: #fff3d4; color: #5a3800; border: 2px solid currentColor; border-radius: 8px; padding: 12px; }
+:root[data-high-contrast='true'] .clinic-warning { background: var(--surface); color: var(--text); }
+.clinical .treatment-fields .hour-control > div { min-width: 0; }
+.clinical .staff-role { max-width: 24ch; overflow-wrap: anywhere; }
+.clinical .staff-role > svg { flex-shrink: 0; }
