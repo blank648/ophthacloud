@@ -45,7 +45,7 @@ function AppShell() {
     previousPath.current = location.pathname;
   }, [location.pathname, user]);
 
-  if (USE_MOCKS && user && location.pathname === ROLE_HOME[user.role] && (user.role === 'RECEPTIONIST' || user.role === 'DOCTOR')) {
+  if (user && location.pathname === ROLE_HOME[user.role] && (user.role === 'RECEPTIONIST' || user.role === 'DOCTOR')) {
     return <Suspense fallback={<p role="status">Se încarcă spațiul de lucru…</p>}>
       <ClinicalWorkspace key={user.userId} role={user.role === 'DOCTOR' ? 'doctor' : 'reception'} onSignOut={signOut} />
     </Suspense>;

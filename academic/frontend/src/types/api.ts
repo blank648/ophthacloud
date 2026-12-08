@@ -53,13 +53,15 @@ export interface CreatePatientRequest {
   sex: string;
 }
 
+export interface InitialCredentials {
+  email: string;
+  temporaryPassword: string;
+}
+
 export interface CreatePatientResponse {
   patientId: string;
   userId: string;
-  initialCredentials: {
-    email: string;
-    temporaryPassword: string;
-  };
+  initialCredentials: InitialCredentials;
 }
 
 export interface PatientSummary {
@@ -70,6 +72,12 @@ export interface PatientSummary {
   phone: string | null;
   birthDate: string;
   sex: string;
+  email: string;
+  accountActive: boolean;
+}
+
+export interface PatientDetails extends PatientSummary {
+  appointments: AppointmentSummary[];
 }
 
 export interface DoctorSummary {
@@ -87,6 +95,10 @@ export interface AppointmentSummary {
   scheduledAt: string;
   durationMin: number;
   status: AppointmentStatus;
+  patientCnp: string;
+  patientPhone: string | null;
+  patientBirthDate: string;
+  patientSex: string;
 }
 
 export interface CreateAppointmentRequest {
@@ -124,6 +136,10 @@ export interface ConsultationDto {
   diagnosisIcd10: string;
 }
 
+export interface CreateConsultationResponse {
+  consultationId: string;
+}
+
 export interface CreateTreatmentPlanRequest {
   consultationId: string;
   medicationName: string;
@@ -135,9 +151,9 @@ export interface CreateTreatmentPlanRequest {
   replacesPlanId?: string;
 }
 
-export interface TreatmentPlanSnapshotDto {
+export interface TreatmentPlanDto {
   planId: string;
-  consultationId?: string;
+  consultationId: string;
   patientId: string;
   medicationName: string;
   targetEye: TargetEye;
@@ -148,6 +164,12 @@ export interface TreatmentPlanSnapshotDto {
   activatedAt: string;
   stoppedAt: string | null;
   active: boolean;
+}
+
+export interface CreateTreatmentPlanResponse {
+  planId: string;
+  patientId: string;
+  clinicalWarnings: string[];
 }
 
 export interface NextDoseDto {
