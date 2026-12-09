@@ -70,7 +70,7 @@
   - **DoD:** `GET /api/adherence/today` (doze dinamice din `schedule_hours` în `[activated_at, stopped_at)`), `POST /api/adherence/confirm` (`±120 min` = `CONFIRMED_ON_TIME` 10p, `>+120 min` azi = `CONFIRMED_LATE` 5p, altfel `422 DOSE_WINDOW_CLOSED`, idempotent la dublu-click), *Basic Streak* și `GET /api/adherence/{patientId}/summary` + suită unitară `JUnit 5 + Mockito` (1–2 manuale + extindere AI).
 - [x] **`E1-IO-03`** | **Iovan** | Branch: `feat/fe-e02-patient-dash` | Dep: `E1-IO-01` | Termen: **3 dec** *(Finalizat 7 dec — PR #5, 27 teste Vitest + build verde)*
   - **DoD:** `E-02` (Dashboard Pacient) pe mock data: card „Următoarea picătură”, confirmare în **≤2 click-uri de la login** (click 1 = submit login, click 2 = `[CONFIRMĂ DOZA ACUM]`), disable pe request în curs, anunț `aria-live`, bară progres `0–100%`, serie și stări distincte (fără plan / complet / în așteptare).
-- [ ] **`INT-03`** | **Toți trei** | Branch: `feat/int-03-adherence-live` | Dep: `E1-DO-01`, `E1-IO-03`, `INT-02` | Termen: **4–5 dec**
+- [x] **`INT-03`** | **Toți trei** | Branch: `feat/int-03-adherence-live` | Dep: `E1-DO-01`, `E1-IO-03`, `INT-02` | Termen: **4–5 dec** *(Finalizat 9 dec — PR #6, 47 teste Vitest + 138 backend + probat live pe PostgreSQL 16)*
   - **DoD (Legare FE–BE #3 — Pacient & Aderență):** `E-02` și sumarul din `E-06` folosesc API-ul real (`VITE_USE_MOCKS=false`); confirmarea pacientului se vede imediat în consola medicului.
 
 ### Etapa 2 — Feature Freeze, Rezerva de Debug & Demo (6–15 dec)
