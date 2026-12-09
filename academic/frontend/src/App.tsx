@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useRef } from 'react';
-import { LogOut } from 'lucide-react';
+import { LogOut, UserRound } from 'lucide-react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { AccessibilityBar } from './components/AccessibilityBar';
 import { PatientDashboard } from './features/patient/PatientDashboard';
@@ -23,8 +23,8 @@ function Workspace({ role }: { role: UserRole }) {
   const { search } = useLocation();
   if (!user) return <Navigate to="/autentificare" replace />;
   if (user.role !== role) return <Navigate to={ROLE_HOME[user.role]} replace />;
-  if (role === 'PATIENT' && USE_MOCKS) {
-    const scenario = new URLSearchParams(search).get('demo');
+  if (role === 'PATIENT') {
+    const scenario = USE_MOCKS ? new URLSearchParams(search).get('demo') : null;
     return <PatientDashboard key={`${user.userId}:${scenario}`} scenario={scenario} />;
   }
   return <section className="workspace" aria-labelledby="workspace-title">
@@ -59,8 +59,8 @@ function AppShell() {
         <span>OphthaCloud</span>
       </div>
       <div className="header-actions">
-        {user && <div className="account-controls"><span className="account-role">{ROLE_LABEL[user.role]}</span>
-          <button className="secondary-button" type="button" onClick={signOut}><LogOut aria-hidden="true" />Ieși din cont</button>
+        {user && <div className="account-controls"><span className="account-role"><UserRound aria-hidden="true" />{ROLE_LABEL[user.role]}</span>
+          <button className="icon-button" type="button" aria-label="Ieși din cont" title="Ieși din cont" onClick={signOut}><LogOut aria-hidden="true" /></button>
         </div>}
         <AccessibilityBar />
       </div>

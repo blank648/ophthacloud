@@ -73,8 +73,8 @@ export function ClinicalWorkspace({ role, onSignOut }: { role: Role; onSignOut: 
   const bookingPatient = patient ? { patientId: patient.patientId, name: patientName(patient) }
     : selectedAppointment && { patientId: selectedAppointment.patientId, name: selectedAppointment.patientName };
   const displayName = role === 'doctor'
-    ? doctors.find(doctor => doctor.doctorId === staffId || doctor.email === user?.email)?.fullName ?? user?.email
-    : user?.email;
+    ? doctors.find(doctor => doctor.doctorId === staffId || doctor.email === user?.email)?.fullName ?? 'Medic'
+    : 'Recepție';
   const [notice, setNotice] = useState('');
   const main = useRef<HTMLElement>(null);
   useLayoutEffect(() => {
@@ -185,7 +185,7 @@ export function ClinicalWorkspace({ role, onSignOut }: { role: Role; onSignOut: 
     <header className="clinic-header">
       <a className="brand" href={role === 'doctor' ? '/medic' : '/receptie'} aria-label="OphthaCloud · Înapoi la programări" onClick={event => { event.preventDefault(); setView('agenda'); setSelectionByPage(previous => ({ ...previous, agenda: { patientId: null, visitId: null } })); setBooking(false); setSearchByPage(previous => ({ ...previous, agenda: '' })); setNotice(''); window.scrollTo({ top: 0 }); }}><img className="brand-logo" src={logo} alt="" draggable={false} /><span>OphthaCloud</span></a>
       {navigation}
-      <div className="clinic-header-actions"><span className="staff-role"><UserRound aria-hidden="true" />{displayName}</span><AccessibilityBar /><button type="button" className="icon-button clinic-sign-out" aria-label="Ieși din cont" title="Ieși din cont" onClick={onSignOut}><LogOut aria-hidden="true" /></button></div>
+      <div className="clinic-header-actions"><span className="staff-role"><UserRound aria-hidden="true" />{displayName}</span><button type="button" className="icon-button clinic-sign-out" aria-label="Ieși din cont" title="Ieși din cont" onClick={onSignOut}><LogOut aria-hidden="true" /></button><AccessibilityBar /></div>
     </header>
     <div className="clinic-body">
       

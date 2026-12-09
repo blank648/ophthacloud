@@ -205,3 +205,39 @@ h1 { font: inherit; font-size: 1.85rem; font-weight: 600; line-height: 1.2; lett
 @media (max-height: 600px) and (min-width: 1051px) { .login-composition { padding-block: 8px 32px; } }
 @media (prefers-reduced-motion: reduce) { .spinner { animation: none; } }
 @media (forced-colors: active) { .panel, button, input { border: 1px solid ButtonText; } }
+
+.workspace-shell > .header {
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0;
+  min-height: 0;
+  padding: 16px 48px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--soft-line);
+}
+.workspace-shell .account-controls { flex-wrap: nowrap; }
+.workspace-shell .account-role {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  white-space: nowrap;
+  font-size: .8rem;
+}
+.workspace-shell .account-role svg { width: 18px; height: 18px; }
+.workspace-shell .settings-trigger {
+  font-size: .8rem;
+  padding: 8px 10px;
+  gap: 7px;
+  border-color: transparent;
+}
+.workspace-shell .brand { font-size: 1.25rem; }
+@media (max-width: 760px) {
+  .workspace-shell > .header { padding: 6px 8px; min-height: 60px; flex-wrap: nowrap; }
+  .workspace-shell .brand { font-size: .86rem; flex-wrap: nowrap; gap: 5px; }
+  .workspace-shell .brand-logo { width: 26px; height: 26px; }
+  .workspace-shell .header-actions { gap: 8px; flex-wrap: nowrap; }
+  .workspace-shell .account-role { display: none; }
+  .workspace-shell .settings-trigger { width: 48px; padding: 8px; }
+  .workspace-shell .settings-trigger .trigger-text,
+  .workspace-shell .settings-trigger .chevron { display: none; }
+}
