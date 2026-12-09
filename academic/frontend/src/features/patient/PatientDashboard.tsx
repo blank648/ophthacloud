@@ -1,3 +1,6 @@
+import { adherenceService } from '../../lib/adherenceService';
+import { ApiClientError, USE_MOCKS } from '../../lib/apiClient';
+import type { TodayAdherenceResponse } from '../../types/api';
 import { autoUpdate, flip, FloatingFocusManager, FloatingPortal, offset, safePolygon, shift, useClick, useDismiss, useFloating, useFocus, useHover, useInteractions, useRole } from '@floating-ui/react';
 import { useEffect, useRef, useState } from 'react';
 import { BriefcaseMedical, CalendarDays, Check, CircleCheck, Clock3, Droplet, Flame, Info } from 'lucide-react';
@@ -59,15 +62,26 @@ function LeafletInfo() {
 }
 
 export function PatientDashboard({ scenario }: { scenario: string | null }) {
-  const [service] = useState(() => createMockAdherence(scenario));
-  const [today, setToday] = useState(service.today);
+  const [service] = useState(() => USE_MOCKS ? createMockAdherence(scenario) : adherenceService);
+  const [today, setToday] = useState<TodayAdherenceResponse | undefined>();
+  const [loadError, setLoadError] = useState('');
+  const [revision, setRevision] = useState(0);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    Promise.resolve(service.today(controller.signal)).then(
+      data => { if (!controller.signal.aborted) setToday(data); },
+      () => { if (!controller.signal.aborted) setLoadError('Nu am putut încărca dozele.'); },
+    );
+    return () => controller.abort();
+  }, [service, revision]);
   const [busy, setBusy] = useState(false);
   const dashboard = useRef<HTMLElement>(null);
   const [error, setError] = useState('');
   const pending = useRef(false);
   const heading = useRef<HTMLHeadingElement>(null);
-  const dose = today.nextDose;
-  const allDosesConfirmed = !dose && today.expectedToday > 0;
+  const dose = today?.nextDose;
+  const allDosesConfirmed = !dose && Boolean(today?.expectedToday);
 
   useEffect(() => {
     const root = dashboard.current;
@@ -84,7 +98,7 @@ export function PatientDashboard({ scenario }: { scenario: string | null }) {
     });
     observer.observe(root);
     return () => observer.disconnect();
-  }, []);
+  }, [Boolean(today)]);
 
   async function confirmDose() {
     if (!dose || pending.current) return;
@@ -97,10 +111,18 @@ export function PatientDashboard({ scenario }: { scenario: string | null }) {
     }
     try {
       await service.confirm({ planId: dose.planId, scheduledFor: dose.scheduledFor });
-      setToday(service.today());
-      if (!service.today().nextDose) heading.current?.focus();
+      try {
+        const updated = await service.today();
+        setToday(updated);
+        if (!updated.nextDose) heading.current?.focus();
+      } catch {
+        setToday(undefined);
+        setLoadError('Doza a fost confirmată, dar nu am putut actualiza lista.');
+      }
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : 'Confirmarea a eșuat. Încearcă din nou.');
+      setError(failure instanceof ApiClientError && failure.payload.code === 'DOSE_WINDOW_CLOSED'
+        ? 'Doza nu poate fi confirmată la această oră. Verifică ora programată.'
+        : 'Confirmarea a eșuat. Încearcă din nou.');
     } finally {
       pending.current = false;
       setBusy(false);
@@ -109,11 +131,20 @@ export function PatientDashboard({ scenario }: { scenario: string | null }) {
 
   return <section ref={dashboard} className="patient-dashboard" aria-labelledby="workspace-title">
     <h1 id="workspace-title" className="patient-dashboard-heading" ref={heading} tabIndex={-1}>Tratamentul de azi</h1>
+    {!today ? <div className="patient-dose-panel">
+      {loadError ? <>
+        <p role="alert">{loadError}</p>
+        <button type="button" className="primary-button patient-confirm" onClick={() => {
+          setLoadError('');
+          setRevision(value => value + 1);
+        }}>Reîncearcă</button>
+      </> : <p role="status">Se încarcă dozele…</p>}
+    </div> : <>
     <div className="patient-dose-panel patient-next-dose" data-complete={allDosesConfirmed}>
       <h2>{dose ? <BriefcaseMedical aria-hidden="true" /> : today.expectedToday === 0 ? <Droplet aria-hidden="true" /> : <CircleCheck aria-hidden="true" />} {dose ? 'Următoarea doză' : today.expectedToday > 0 ? 'Toate dozele sunt confirmate' : 'Fără tratament activ'}</h2>
       {dose ? <>
         <div className="patient-dose-details"><div><div className="patient-medication-row"><p className="patient-medication">{dose.medicationName}</p>
-          {dose.medicationName === 'Timolol Eipico 5 mg/ml' && <LeafletInfo />}
+          {USE_MOCKS && dose.medicationName === 'Timolol Eipico 5 mg/ml' && <LeafletInfo />}
         </div>
         <p>{dosageLabel(dose.dropsPerDose, dose.targetEye)}</p></div>
         <p className="patient-dose-time"><Clock3 aria-hidden="true" /><span>Ora programată <time dateTime={dose.localTime}>{dose.localTime}</time></span></p></div>
@@ -152,7 +183,8 @@ export function PatientDashboard({ scenario }: { scenario: string | null }) {
           </li>
         ))}
       </ul>
-      {today.rewardsSwitchEnabled && <p className="patient-streak"><Flame aria-hidden="true" /><span>{streakLabel(today.currentStreak)}</span></p>}
+      <p className="patient-streak"><Flame aria-hidden="true" /><span>{streakLabel(today.currentStreak)}</span></p>
     </section>}
+    </>}
   </section>;
 }

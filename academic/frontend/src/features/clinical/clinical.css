@@ -503,3 +503,20 @@ html:has(.clinical), body:has(.clinical), .clinical * { scrollbar-width: auto; }
 .clinical .treatment-fields .hour-control > div { min-width: 0; }
 .clinical .staff-role { max-width: 24ch; overflow-wrap: anywhere; }
 .clinical .staff-role > svg { flex-shrink: 0; }
+
+.clinical .calendar-native {
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  font: inherit;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: .65rem .75rem;
+  color-scheme: light;
+}
+.calendar-native::-webkit-date-and-time-value { text-align: start; }
+
+/* Keep the associated label's hit area limited to its visible text. */
+.clinical .form-field > label { width: fit-content; }

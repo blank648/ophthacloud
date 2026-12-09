@@ -8,7 +8,7 @@ export function createMockAdherence(scenario: string | null) {
   const confirmations = new Map<string, ConfirmDoseResponse>();
 
   return {
-    today: () => today,
+    today: (_signal?: AbortSignal) => today,
     async confirm(request: ConfirmDoseRequest): Promise<ConfirmDoseResponse> {
       const key = JSON.stringify([request.planId, request.scheduledFor]);
       const previous = confirmations.get(key);

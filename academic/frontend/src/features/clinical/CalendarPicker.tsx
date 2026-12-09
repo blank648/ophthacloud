@@ -12,10 +12,19 @@ const isoDay = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() +
 const dayLabel = (value: string) => new Intl.DateTimeFormat('ro-RO', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(`${value}T12:00:00`));
 const months = Array.from({ length: 12 }, (_, month) => new Intl.DateTimeFormat('ro-RO', { month: 'long' }).format(new Date(2026, month, 1)));
 
-// Review-only shared date control. FullCalendar supplies the month grid, not native input[type=date].
+// Touch-first devices use their platform date picker; desktop keeps the clinic calendar.
 export function CalendarPicker({ id: controlId, label, value, defaultValue = '', onChange, name, compact = false }: {
   id?: string; label: string; value?: string; defaultValue?: string; onChange?: (value: string) => void; name?: string; compact?: boolean;
 }) {
+  const [nativePicker, setNativePicker] = useState(() =>
+    typeof matchMedia !== 'undefined' && matchMedia('(hover: none) and (pointer: coarse)').matches);
+  useEffect(() => {
+    const media = window.matchMedia?.('(hover: none) and (pointer: coarse)');
+    if (!media) return;
+    const update = () => { setNativePicker(media.matches); setOpen(false); };
+    media.addEventListener('change', update);
+    return () => media.removeEventListener('change', update);
+  }, []);
   const [localValue, setLocalValue] = useState(defaultValue);
   const selected = value ?? localValue;
   const [open, setOpen] = useState(false);
@@ -84,6 +93,14 @@ export function CalendarPicker({ id: controlId, label, value, defaultValue = '',
   function moveMonth(delta: number): void {
     const date = new Date(`${month}-01T12:00:00`); date.setMonth(date.getMonth() + delta); setMonth(isoDay(date).slice(0, 7));
   }
+
+  if (nativePicker) return <div className="calendar-picker">
+    <input type="date" className="calendar-native" id={controlId} aria-label={label}
+      name={name} value={selected} onChange={event => {
+        setLocalValue(event.target.value);
+        onChange?.(event.target.value);
+      }} />
+  </div>;
 
   return <div className="calendar-picker" ref={root}>
     {name && <input type="hidden" name={name} value={selected} />}
