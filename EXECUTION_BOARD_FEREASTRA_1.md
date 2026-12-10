@@ -75,7 +75,7 @@
 
 ### Etapa 2 — Feature Freeze, Rezerva de Debug & Demo (6–15 dec)
 
-- [ ] **`E2-01`** | **Toți trei** | Branch: `release/epic-review-rc1` | Dep: `INT-03` | Termen: **6–7 dec**
+- [x] **`E2-01`** | **Toți trei** | Branch: `release/epic-review-rc1` | Dep: `INT-03` | Termen: **6–7 dec** *(Finalizat 10 dec — 0 P0, 138 BE + 47 FE, 2 parcurgeri E2E live fără 5xx, inventar în academic/STABILIZATION_BUG_INVENTORY_RC1.md)*
   - **DoD:** **Feature Freeze (7 dec, ora 20:00):** Traseul `E-05 → E-06 → E-01/E-02 → E-06` legat cap-la-cap pe PostgreSQL 16 (Docker), CI verde, inventar de bug-uri deschis pentru stabilizare.
 - [ ] **`DBG-01`** | **Toți trei** | Branch: `fix/dbg-cors-jwt-dto` | Dep: `E2-01` | Termen: **8–9 dec**
   - **DoD:** Remediere bug-uri CORS/proxy Vite, expirare JWT `401` fără bucle la confirmare, aliniere serializare JSON (`camelCase`, enum-uri, ISO-8601 UTC vs. `Europe/Bucharest`).
