@@ -15,6 +15,7 @@ import { Booking, PatientAside, Registration } from './ReceptionForms';
 import { createMockClinicalService } from './mockClinicalService';
 import { birthWithAge, formatPhone, matchesPatient, patientName } from './patientPresentation';
 import { useClinicalQuery } from './useClinicalQuery';
+import { usePatientSearch } from './usePatientSearch';
 
 type Role = 'reception' | 'doctor';
 type View = 'agenda' | 'patients' | 'registration';
@@ -54,14 +55,12 @@ export function ClinicalWorkspace({ role, onSignOut }: { role: Role; onSignOut: 
   const loadDoctors = useCallback((signal: AbortSignal) => service.doctors(signal), [service]);
   const loadAgenda = useCallback((signal: AbortSignal) =>
     service.appointments({ date, doctorId: activeDoctor }, signal), [service, date, activeDoctor]);
-  const loadDirectory = useCallback((signal: AbortSignal) =>
-    service.searchPatients(search, directoryPage, signal), [service, search, directoryPage]);
   const loadDetails = useCallback((signal: AbortSignal) =>
     service.patientDetails(selected!, signal), [service, selected]);
 
   const doctorsQuery = useClinicalQuery(loadDoctors);
   const agenda = useClinicalQuery(view === 'agenda' ? loadAgenda : null);
-  const directory = useClinicalQuery(view === 'patients' ? loadDirectory : null);
+  const directory = usePatientSearch(service, searchByPage.patients, directoryPage, view === 'patients');
   const details = useClinicalQuery(selected && view !== 'registration' ? loadDetails : null);
   const doctors = doctorsQuery.data ?? [];
   const patients = directory.data?.items ?? [];

@@ -6,7 +6,11 @@ import App from './App';
 import { clearAccessToken, getAccessToken } from './lib/apiClient';
 
 afterEach(() => { cleanup(); vi.useRealTimers(); localStorage.clear(); clearAccessToken(); });
-const renderApp = (path = '/autentificare') => render(<MemoryRouter initialEntries={[path]}><App /></MemoryRouter>);
+const renderApp = (path = '/autentificare') => render(
+  <MemoryRouter initialEntries={[path]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+    <App />
+  </MemoryRouter>,
+);
 
 describe('E1-IO-01 login and accessibility', () => {
   it('keeps login disabled until valid fields and associates validation errors', async () => {
