@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { ArrowLeft, CircleCheck, UserRound, X } from 'lucide-react';
 import { clinicAppointmentInstant, clinicToday, formatClinicDateTime } from '../../lib/clinicTime';
@@ -10,7 +10,8 @@ import { Field, QueryFeedback, SexMark, VisitStatus } from './ClinicalFields';
 import { CustomSelect } from './CustomSelect';
 import { TimePicker } from './TimePicker';
 import { birthFromCnp, birthWithAge, formatPhone, normalizePhone, patientName } from './patientPresentation';
-import { useClinicalQuery } from './useClinicalQuery';
+import type { useClinicalQuery } from './useClinicalQuery';
+import { usePatientSearch } from './usePatientSearch';
 
 function CredentialPanel({ credentials, onDismiss }: {
   credentials: InitialCredentials; onDismiss: () => void;
@@ -99,8 +100,7 @@ export function Booking({ patient, doctors, date, doctorId, service, onClose, on
   const [busy, setBusy] = useState(false);
   const [query, setQuery] = useState('');
   const [choice, setChoice] = useState(patient);
-  const loadPatients = useCallback((signal: AbortSignal) => service.searchPatients(query, 0, signal), [service, query]);
-  const results = useClinicalQuery(loadPatients);
+  const results = usePatientSearch(service, query, 0);
   const choices = results.data?.items.map(p => ({ patientId: p.patientId, name: patientName(p) })) ?? [];
   if (choice && !choices.some(result => result.patientId === choice.patientId)) choices.unshift(choice);
 
