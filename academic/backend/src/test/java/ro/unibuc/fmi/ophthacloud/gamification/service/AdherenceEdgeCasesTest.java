@@ -69,10 +69,21 @@ class AdherenceEdgeCasesTest {
     }
 
     private UUID prescribe(Instant activatedAt, Instant stoppedAt, String... hours) {
+        return prescribeUntil(DAY.plusDays(30), activatedAt, stoppedAt, hours);
+    }
+
+    private UUID prescribeUntil(LocalDate endDate, Instant activatedAt, Instant stoppedAt, String... hours) {
         var plan = new TreatmentPlanSnapshotDto(UUID.randomUUID(), patient, "Timolol 0.5%", TargetEye.AO, 1, List.of(hours),
-                activatedAt.atZone(ZONE).toLocalDate(), DAY.plusDays(30), activatedAt, stoppedAt, stoppedAt == null);
+                activatedAt.atZone(ZONE).toLocalDate(), endDate, activatedAt, stoppedAt, stoppedAt == null);
         prescribed.add(plan);
         return plan.planId();
+    }
+
+    /** Simulates the doctor replacing a plan: the old version gets stoppedAt, as TreatmentPlanEntity.stop does. */
+    private void stop(UUID planId, Instant stoppedAt) {
+        prescribed.replaceAll(plan -> !plan.planId().equals(planId) ? plan : new TreatmentPlanSnapshotDto(plan.planId(),
+                plan.patientId(), plan.medicationName(), plan.targetEye(), plan.dropsPerDose(), plan.scheduleHours(),
+                plan.startDate(), plan.endDate(), plan.activatedAt(), stoppedAt, false));
     }
 
     private void confirmed(UUID plan, LocalDate date, String hour) {
@@ -302,6 +313,131 @@ class AdherenceEdgeCasesTest {
                 .isInstanceOf(BusinessRuleException.class).extracting("code").isEqualTo("INVALID_DATE_RANGE");
         assertThatThrownBy(() -> summary(at(DAY, "12:00"), DAY, DAY, -1, 20))
                 .isInstanceOf(BusinessRuleException.class).extracting("code").isEqualTo("INVALID_PAGE");
+    }
+
+    // ---- DBG-02: concurrency, midnight and plan-version boundaries ----
+
+    @Test
+    void secondFirstConfirmationWaitingOnTheLockReturnsTheWinnersResult() {
+        var plan = prescribe(at(DAY, "00:00"), null, "10:00", "20:00");
+        // Session B blocks on the profile lock while session A confirms and commits; B's lock is granted afterwards.
+        when(profiles.findLockedByPatientId(patient)).thenAnswer(call -> {
+            stored.add(new AdherenceLogEntity(null, plan, at(DAY, "10:00"), at(DAY, "10:01"), AdherenceStatus.CONFIRMED_ON_TIME));
+            profile.setTotalPoints(10);
+            return Optional.of(profile);
+        });
+
+        var sessionB = confirm(at(DAY, "10:02"), plan, at(DAY, "10:00"));
+
+        assertThat(sessionB).isEqualTo(new ConfirmDoseResponse(AdherenceStatus.CONFIRMED_ON_TIME, at(DAY, "10:01"),
+                1, 2, 50, 0, 0, 10, true));
+        assertThat(stored).hasSize(1);
+        verify(logs, never()).save(any());
+    }
+
+    @Test
+    void lockedProfileWithoutAPatientRowIsNotFoundAndWritesNothing() {
+        var plan = prescribe(at(DAY, "00:00"), null, "10:00");
+        when(profiles.findLockedByPatientId(patient)).thenReturn(Optional.empty());
+        assertThatThrownBy(() -> confirm(at(DAY, "10:00"), plan, at(DAY, "10:00")))
+                .isInstanceOf(ResourceNotFoundException.class);
+        verify(logs, never()).save(any());
+    }
+
+    @Test
+    void retryAfterMidnightStillWorksWhenThePlanEndedYesterday() {
+        var plan = prescribeUntil(DAY, at(DAY, "00:00"), null, "23:30");
+        var first = confirm(at(DAY, "23:40"), plan, at(DAY, "23:30"));
+
+        var retry = confirm(at(DAY.plusDays(1), "00:10"), plan, at(DAY, "23:30"));
+
+        assertThat(retry.confirmedAt()).isEqualTo(first.confirmedAt());
+        assertThat(retry.status()).isEqualTo(AdherenceStatus.CONFIRMED_ON_TIME);
+        assertThat(retry.totalPoints()).isEqualTo(10);
+        assertThat(retry.expectedToday()).isZero();
+        assertThat(retry.currentStreak()).isEqualTo(1);
+        verify(logs, times(1)).save(any());
+    }
+
+    @Test
+    void unconfirmedDoseFromYesterdayCannotBeConfirmedAfterMidnight() {
+        var plan = prescribe(at(DAY, "00:00"), null, "23:30");
+        assertWindowClosed(at(DAY.plusDays(1), "00:10"), plan, at(DAY, "23:30"));
+    }
+
+    @Test
+    void retryKeepsAnEarlyConfirmationAfterThePlanIsReplaced() {
+        var old = prescribe(at(DAY, "00:00"), null, "20:00");
+        var first = confirm(at(DAY, "18:30"), old, at(DAY, "20:00"));
+        stop(old, at(DAY, "19:00"));
+        var replacement = prescribe(at(DAY, "19:00"), null, "20:00");
+
+        var retry = confirm(at(DAY, "19:05"), old, at(DAY, "20:00"));
+
+        assertThat(retry.confirmedAt()).isEqualTo(first.confirmedAt());
+        assertThat(retry.totalPoints()).isEqualTo(10);
+        assertThat(serviceAt(at(DAY, "19:05")).today().doses())
+                .extracting(ScheduledDoseDto::planId, ScheduledDoseDto::status)
+                .containsExactly(tuple(replacement, AdherenceStatus.PENDING));
+        verify(logs, times(1)).save(any());
+    }
+
+    @Test
+    void stoppedPlanAcceptsOnlyDosesDueBeforeItsExclusiveStop() {
+        var old = prescribe(at(DAY, "00:00"), null, "10:00", "14:00", "20:00");
+        stop(old, at(DAY, "14:00"));
+        var replacement = prescribe(at(DAY, "14:00"), null, "14:00", "20:00");
+        var now = at(DAY, "14:30");
+
+        for (var hour : List.of("14:00", "20:00")) {
+            assertThatThrownBy(() -> confirm(now, old, at(DAY, hour))).isInstanceOf(BusinessRuleException.class)
+                    .extracting("code").isEqualTo("DOSE_WINDOW_CLOSED");
+        }
+        assertThat(confirm(now, old, at(DAY, "10:00")).status()).isEqualTo(AdherenceStatus.CONFIRMED_LATE);
+        var latest = confirm(now, replacement, at(DAY, "14:00"));
+
+        assertThat(latest.status()).isEqualTo(AdherenceStatus.CONFIRMED_ON_TIME);
+        assertThat(latest.totalPoints()).isEqualTo(15);
+        assertThat(List.of(latest.confirmedToday(), latest.expectedToday())).containsExactly(2, 3);
+    }
+
+    @Test
+    void stoppedPlanKeepsItsPastDosesInTheDoctorsSummary() {
+        var old = prescribe(at(DAY.minusDays(1), "00:00"), null, "10:00");
+        confirmed(old, DAY.minusDays(1), "10:00");
+        stop(old, at(DAY, "08:00"));
+        prescribe(at(DAY, "08:00"), null, "10:00");
+
+        var summary = summary(at(DAY, "12:00"), DAY.minusDays(1), DAY, 0, 20);
+
+        assertThat(List.of(summary.expected(), summary.confirmedOnTime(), summary.pending())).containsExactly(2, 1, 1);
+        assertThat(summary.history().items()).extracting(AdherenceHistoryItemDto::planId).last().isEqualTo(old);
+    }
+
+    @Test
+    void repeatedFallBackHourAcceptsOnlyItsFirstOccurrence() {
+        var fall = LocalDate.of(2026, 10, 25);
+        var plan = prescribe(at(fall, "00:00"), null, "03:30");
+        var now = Instant.parse("2026-10-25T01:40:00Z");
+
+        assertThatThrownBy(() -> confirm(now, plan, Instant.parse("2026-10-25T01:30:00Z")))
+                .isInstanceOf(BusinessRuleException.class).extracting("code").isEqualTo("DOSE_WINDOW_CLOSED");
+        assertThat(confirm(now, plan, Instant.parse("2026-10-25T00:30:00Z")).status())
+                .isEqualTo(AdherenceStatus.CONFIRMED_ON_TIME);
+    }
+
+    @Test
+    void samePrescribedTimeOnTwoPlansCountsAsTwoDoses() {
+        var first = prescribe(at(DAY, "00:00"), null, "10:00");
+        var second = prescribe(at(DAY, "00:00"), null, "10:00");
+
+        var afterFirst = confirm(at(DAY, "10:00"), first, at(DAY, "10:00"));
+        var afterSecond = confirm(at(DAY, "10:01"), second, at(DAY, "10:00"));
+
+        assertThat(List.of(afterFirst.confirmedToday(), afterFirst.expectedToday(), afterFirst.currentStreak()))
+                .containsExactly(1, 2, 0);
+        assertThat(List.of(afterSecond.confirmedToday(), afterSecond.currentStreak(), afterSecond.totalPoints()))
+                .containsExactly(2, 1, 20);
     }
 
     private MockMvc api(Instant now) {
