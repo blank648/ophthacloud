@@ -43,7 +43,8 @@
   font-weight: 650;
 }
 .patient-confirm:hover:not(:disabled) { background: var(--hover); border-color: var(--hover); }
-.patient-confirm:disabled { background: var(--disabled); color: var(--disabled-text); cursor: wait; }
+.patient-confirm:disabled { background: var(--disabled); color: var(--text); cursor: not-allowed; }
+.patient-confirm[aria-busy='true'] { cursor: wait; }
 .patient-dose-state { color: var(--muted); font-size: .9rem; }
 .patient-dashboard .patient-confirm { min-height: 48px; }
 .patient-dose-list { margin: 0; padding: 0; list-style: none; }
@@ -60,7 +61,16 @@
 .patient-dose-panel h2 svg { flex-basis: 34px; width: 34px; height: 34px; color: var(--link-hover); }
 :root[data-high-contrast='true'] .patient-dose-panel h2 svg { color: var(--primary); }
 .patient-progress { display: grid; gap: .3rem; }
-.patient-streak { color: var(--muted); font-size: .9rem; }
+.patient-rewards {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: .5rem 1rem;
+  color: var(--muted);
+  font-size: .9rem;
+}
+.patient-rewards strong { color: var(--text); }
 .workspace-shell:has(.patient-dashboard) .main-content { width: calc(100% - clamp(24px, 6vw, 112px)); }
 @media (min-width: 700px) {
   .patient-dashboard { grid-template-columns: repeat(2, minmax(0, 1fr)); }

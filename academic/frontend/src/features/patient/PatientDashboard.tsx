@@ -1,5 +1,6 @@
 import { adherenceService } from '../../lib/adherenceService';
 import { ApiClientError, USE_MOCKS } from '../../lib/apiClient';
+import { formatClinicDateTime } from '../../lib/clinicTime';
 import type { TodayAdherenceResponse } from '../../types/api';
 import { autoUpdate, flip, FloatingFocusManager, FloatingPortal, offset, safePolygon, shift, useClick, useDismiss, useFloating, useFocus, useHover, useInteractions, useRole } from '@floating-ui/react';
 import { useEffect, useRef, useState } from 'react';
@@ -19,6 +20,29 @@ const streakUnits = {
   other: 'de zile consecutive',
 } as const;
 const romanianPlurals = new Intl.PluralRules('ro');
+const confirmationLeadMs = 120 * 60_000;
+
+function useConfirmationLock(opensAt: number) {
+  const tooEarly = Date.now() < opensAt;
+  const [, refreshClock] = useState(0);
+  useEffect(() => {
+    if (!tooEarly) return;
+    let timer: number | undefined;
+    function checkTime() {
+      window.clearTimeout(timer);
+      const remaining = opensAt - Date.now();
+      if (remaining > 0) timer = window.setTimeout(checkTime, remaining);
+      else refreshClock(value => value + 1);
+    }
+    document.addEventListener('visibilitychange', checkTime);
+    checkTime();
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener('visibilitychange', checkTime);
+    };
+  }, [opensAt, tooEarly]);
+  return tooEarly;
+}
 
 function streakLabel(days: number): string {
   if (days === 0) return 'Confirmă dozele zilei pentru a începe seria.';
@@ -81,6 +105,9 @@ export function PatientDashboard({ scenario }: { scenario: string | null }) {
   const pending = useRef(false);
   const heading = useRef<HTMLHeadingElement>(null);
   const dose = today?.nextDose;
+  // Mock confirmations simulate the fixed fixture day independently of the device clock.
+  const opensAt = dose && !USE_MOCKS ? Date.parse(dose.scheduledFor) - confirmationLeadMs : 0;
+  const tooEarly = useConfirmationLock(opensAt);
   const allDosesConfirmed = !dose && Boolean(today?.expectedToday);
 
   useEffect(() => {
@@ -101,7 +128,7 @@ export function PatientDashboard({ scenario }: { scenario: string | null }) {
   }, [Boolean(today)]);
 
   async function confirmDose() {
-    if (!dose || pending.current) return;
+    if (!dose || Date.now() < opensAt || pending.current) return;
     pending.current = true;
     setBusy(true);
     setError('');
@@ -148,8 +175,11 @@ export function PatientDashboard({ scenario }: { scenario: string | null }) {
         </div>
         <p>{dosageLabel(dose.dropsPerDose, dose.targetEye)}</p></div>
         <p className="patient-dose-time"><Clock3 aria-hidden="true" /><span>Ora programată <time dateTime={dose.localTime}>{dose.localTime}</time></span></p></div>
-        <button type="button" className="primary-button patient-confirm" disabled={busy} onClick={confirmDose}>
-          <Check aria-hidden="true" /> {busy ? 'Se confirmă…' : 'Confirmă doza acum'}
+        <button type="button" className="primary-button patient-confirm" disabled={busy || tooEarly} aria-busy={busy} onClick={confirmDose}>
+          {!tooEarly && <Check aria-hidden="true" />}
+          <span aria-live="polite">
+            {tooEarly ? `Poți confirma de la ${formatClinicDateTime(new Date(opensAt)).time}` : busy ? 'Se confirmă…' : 'Confirmă doza acum'}
+          </span>
         </button>
       </> : today.expectedToday === 0 && <p>Când medicul îți prescrie un tratament activ, dozele vor apărea aici.</p>}
       {error && <p role="alert">{error}</p>}
@@ -183,8 +213,12 @@ export function PatientDashboard({ scenario }: { scenario: string | null }) {
           </li>
         ))}
       </ul>
-      <p className="patient-streak"><Flame aria-hidden="true" /><span>{streakLabel(today.currentStreak)}</span></p>
+      <div className="patient-rewards">
+        <p className="patient-streak"><Flame aria-hidden="true" /><span>{streakLabel(today.currentStreak)}</span></p>
+        <p role="status">Puncte acumulate: <strong>{today.totalPoints}</strong></p>
+      </div>
     </section>}
+    {today.expectedToday === 0 && <p role="status">Puncte acumulate: <strong>{today.totalPoints}</strong></p>}
     </>}
   </section>;
 }

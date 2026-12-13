@@ -109,6 +109,11 @@ h1 { font: inherit; font-size: 1.85rem; font-weight: 600; line-height: 1.2; lett
 .field label { display: block; font-size: 0.9rem; font-weight: 600; margin-bottom: 7px; }
 .field input { display: block; width: 100%; min-width: 0; min-height: 56px; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--field); color: var(--text); }
 .field input::placeholder { color: var(--muted); opacity: 1; }
+.login-column .field > input:focus-visible,
+.login-column .password:has(input:focus-visible) {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
 .field input[aria-invalid='true'], .password:has(input[aria-invalid='true']) { border-color: var(--error-text); }
 .label-row { display: flex; align-items: center; gap: 4px; min-height: 48px; margin-bottom: 3px; }
 .label-row label { margin: 0; }
