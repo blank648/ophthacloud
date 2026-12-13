@@ -24,6 +24,18 @@ public class PatientController {
         return ResponseEntity.status(HttpStatus.CREATED).cacheControl(CacheControl.noStore()).body(registration.register(request));
     }
 
+    @PostMapping("/{id}/consent")
+    public MedicalConsentResponse grantConsent(@PathVariable UUID id) {
+        return registration.grantConsent(id);
+    }
+
+    @PostMapping("/{id}/account")
+    public ResponseEntity<CreatePatientResponse> createAccount(@PathVariable UUID id,
+            @Valid @RequestBody(required = false) CreatePatientAccountRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED).cacheControl(CacheControl.noStore())
+                .body(registration.createAccount(id, request));
+    }
+
     @PostMapping("/{id}/credentials/reset")
     public ResponseEntity<InitialCredentials> reset(@PathVariable UUID id) {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(registration.reset(id));

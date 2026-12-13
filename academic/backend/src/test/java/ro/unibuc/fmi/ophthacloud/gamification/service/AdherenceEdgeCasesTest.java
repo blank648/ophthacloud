@@ -248,7 +248,17 @@ class AdherenceEdgeCasesTest {
 
     private AdherenceSummaryResponse summary(Instant now, LocalDate from, LocalDate to, int page, int size) {
         when(booking.isDoctorAssignedToPatient(user, patient)).thenReturn(true);
+        when(booking.hasMedicalConsent(patient)).thenReturn(true);
         return serviceAt(now).summary(patient, from, to, page, size);
+    }
+
+    @Test
+    void doctorSummaryRequiresConsentAfterAssignment() throws Exception {
+        when(booking.isDoctorAssignedToPatient(user, patient)).thenReturn(true);
+        api(at(DAY, "12:00")).perform(get("/api/adherence/{id}/summary", patient)
+                        .param("from", DAY.toString()).param("to", DAY.toString()))
+                .andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.code").value("CONSENT_REQUIRED"));
+        verifyNoInteractions(plans, logs);
     }
 
     @Test
@@ -459,6 +469,7 @@ class AdherenceEdgeCasesTest {
                         .content("{\"planId\":\"%s\",\"scheduledFor\":\"2026-12-16T08:00:00Z\"}".formatted(plan)))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.confirmedAt").value("2026-12-16T08:05:00Z"));
         when(booking.isDoctorAssignedToPatient(user, patient)).thenReturn(true);
+        when(booking.hasMedicalConsent(patient)).thenReturn(true);
         api.perform(get("/api/adherence/{id}/summary", patient).param("from", "2026-12-16").param("to", "2026-12-16"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.adherencePercent").value(100.0))
                 .andExpect(jsonPath("$.history.total").value(1));

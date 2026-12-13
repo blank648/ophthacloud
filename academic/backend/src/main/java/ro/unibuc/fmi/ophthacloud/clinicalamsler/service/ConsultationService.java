@@ -35,6 +35,7 @@ public class ConsultationService {
     @Transactional
     public CreateConsultationResponse create(CreateConsultationRequest request) {
         var appointment = access.ownAppointment(request.appointmentId());
+        access.requireMedicalConsent(appointment.patientId());
         if (appointment.status() == AppointmentStatus.NO_SHOW) {
             throw new BusinessRuleException("APPOINTMENT_NOT_DOCUMENTABLE", "Cannot document a missed appointment");
         }
@@ -63,12 +64,14 @@ public class ConsultationService {
         if (appointmentId != null) {
             var appointment = access.appointment(appointmentId);
             access.requireAssignment(appointment.patientId());
+            access.requireMedicalConsent(appointment.patientId());
             appointments = List.of(appointment);
         } else {
             if (patientId == null) {
                 throw new BusinessRuleException("CONSULTATION_FILTER_REQUIRED", "Provide an appointment or patient ID");
             }
             access.requireAssignment(patientId);
+            access.requireMedicalConsent(patientId);
             appointments = booking.findAppointmentsByPatientId(patientId);
         }
         if (appointments.isEmpty()) {
@@ -85,6 +88,7 @@ public class ConsultationService {
         var consultation = access.consultation(id);
         var appointment = access.appointment(consultation.getAppointmentId());
         access.requireAssignment(appointment.patientId());
+        access.requireMedicalConsent(appointment.patientId());
         return consultation.details(appointment);
     }
 

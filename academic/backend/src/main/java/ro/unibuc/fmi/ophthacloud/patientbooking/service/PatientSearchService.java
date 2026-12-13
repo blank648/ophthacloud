@@ -1,6 +1,8 @@
 package ro.unibuc.fmi.ophthacloud.patientbooking.service;
 
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -8,8 +10,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import ro.unibuc.fmi.ophthacloud.common.*;
 import ro.unibuc.fmi.ophthacloud.common.api.PagedResponse;
+import ro.unibuc.fmi.ophthacloud.patientbooking.api.AppointmentStatus;
 import ro.unibuc.fmi.ophthacloud.patientbooking.api.PatientBookingQueryService;
 import ro.unibuc.fmi.ophthacloud.patientbooking.dto.*;
+import ro.unibuc.fmi.ophthacloud.patientbooking.repository.AppointmentRepository;
 import ro.unibuc.fmi.ophthacloud.patientbooking.repository.PatientRepository;
 import ro.unibuc.fmi.ophthacloud.securityaudit.api.*;
 
@@ -19,14 +23,16 @@ import ro.unibuc.fmi.ophthacloud.securityaudit.api.*;
 public class PatientSearchService {
     private final PatientRepository patients;
     private final AppointmentService appointments;
+    private final AppointmentRepository appointmentRepository;
     private final PatientBookingQueryService queries;
     private final CurrentUserProvider current;
     private final UserAccountService accounts;
 
-    public PatientSearchService(PatientRepository patients, AppointmentService appointments,
+    public PatientSearchService(PatientRepository patients, AppointmentService appointments, AppointmentRepository appointmentRepository,
             PatientBookingQueryService queries, CurrentUserProvider current, UserAccountService accounts) {
         this.patients = patients;
         this.appointments = appointments;
+        this.appointmentRepository = appointmentRepository;
         this.queries = queries;
         this.current = current;
         this.accounts = accounts;
@@ -45,9 +51,10 @@ public class PatientSearchService {
         String q = query == null || query.isBlank() ? null : query.trim();
         String pattern = q == null ? null : "%" + q.replace("!", "!!").replace("%", "!%").replace("_", "!_") + "%";
         var results = patients.search(doctorScope(), q, pattern, phonePrefix(q), PageRequest.of(page, size));
-        var userIds = results.stream().map(PatientRepository.SearchResult::getUserId).toList();
-        var byId = accounts.findAccountsByIds(userIds);
-        var items = results.stream().map(row -> row.summary(byId.get(row.getUserId()))).toList();
+        var userIds = results.stream().map(PatientRepository.SearchResult::getUserId).filter(Objects::nonNull).toList();
+        var byId = userIds.isEmpty() ? Map.<UUID, UserAccountInfo>of() : accounts.findAccountsByIds(userIds);
+        var items = results.stream()
+                .map(row -> row.summary(row.getUserId() == null ? null : byId.get(row.getUserId()))).toList();
         return new PagedResponse<>(items, page, size, results.getTotalElements());
     }
 
@@ -69,9 +76,12 @@ public class PatientSearchService {
             throw new ResourceNotFoundException("Patient not found");
         }
         var patient = patients.findById(id).orElseThrow(() -> new ResourceNotFoundException("Patient not found"));
-        var account = accounts.findAccountsByIds(List.of(patient.getUserId())).get(patient.getUserId());
+        var userId = patient.getUserId();
+        var account = userId == null ? null : accounts.findAccountsByIds(List.of(userId)).get(userId);
         var p = patient.summary(account);
         return new PatientDetails(id, p.cnp(), p.lastName(), p.firstName(), p.phone(), p.birthDate(), p.sex(),
-                appointments.list(doctor, id, null, null), p.email(), p.accountActive());
+                appointments.list(doctor, id, null, null), p.email(), p.accountActive(), p.hasAccount(),
+                p.medicalConsentGranted(), p.medicalConsentAt(),
+                appointmentRepository.existsByPatientIdAndStatus(id, AppointmentStatus.COMPLETED));
     }
 }

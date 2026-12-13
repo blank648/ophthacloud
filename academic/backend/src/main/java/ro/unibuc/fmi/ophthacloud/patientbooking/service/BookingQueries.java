@@ -30,6 +30,11 @@ public class BookingQueries implements PatientBookingQueryService {
     }
 
     @Override
+    public boolean hasMedicalConsent(UUID patientId) {
+        return patients.existsByIdAndMedicalConsentAtIsNotNull(patientId);
+    }
+
+    @Override
     public Optional<AppointmentSnapshotDto> findAppointmentById(UUID appointmentId) {
         return appointments.findById(appointmentId).map(AppointmentEntity::snapshot);
     }

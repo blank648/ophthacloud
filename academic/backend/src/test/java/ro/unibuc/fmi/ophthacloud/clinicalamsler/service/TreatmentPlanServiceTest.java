@@ -41,6 +41,7 @@ class TreatmentPlanServiceTest {
         when(consultations.findById(consultation.getId())).thenReturn(Optional.of(consultation));
         when(booking.findAppointmentById(visit)).thenReturn(Optional.of(
                 new AppointmentSnapshotDto(visit, patient, doctor, clock.instant(), 30, AppointmentStatus.COMPLETED)));
+        when(booking.hasMedicalConsent(patient)).thenReturn(true);
     }
 
     private CreateTreatmentPlanRequest request(List<String> hours, UUID replaces) {
@@ -185,6 +186,7 @@ class TreatmentPlanServiceTest {
         service.list(UUID.randomUUID(), true);
         verify(plans).listForPatient(patient, true);
         verifyNoMoreInteractions(plans);
+        verify(booking, never()).hasMedicalConsent(any());
     }
 
     @Test
@@ -194,7 +196,20 @@ class TreatmentPlanServiceTest {
         assertThatThrownBy(() -> service.list(patient, false)).isInstanceOf(ResourceNotFoundException.class);
         verifyNoInteractions(plans);
         when(booking.isDoctorAssignedToPatient(doctor, patient)).thenReturn(true);
+        when(booking.hasMedicalConsent(patient)).thenReturn(true);
         service.list(patient, false);
         verify(plans).listForPatient(patient, false);
+    }
+
+    @Test
+    void doctorCannotCreateOrListPlansBeforeConsent() {
+        setupVisit();
+        when(booking.isDoctorAssignedToPatient(doctor, patient)).thenReturn(true);
+        when(booking.hasMedicalConsent(patient)).thenReturn(false);
+        assertThatThrownBy(() -> service.create(request(List.of("10:00"), null)))
+                .isInstanceOf(BusinessRuleException.class).extracting("code").isEqualTo("CONSENT_REQUIRED");
+        assertThatThrownBy(() -> service.list(patient, false))
+                .isInstanceOf(BusinessRuleException.class).extracting("code").isEqualTo("CONSENT_REQUIRED");
+        verifyNoInteractions(plans);
     }
 }
