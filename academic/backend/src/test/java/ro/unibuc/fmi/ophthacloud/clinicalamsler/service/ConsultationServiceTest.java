@@ -37,6 +37,7 @@ class ConsultationServiceTest {
     private AppointmentSnapshotDto appointment(UUID owner, AppointmentStatus status) {
         var appointment = new AppointmentSnapshotDto(visit, patient, owner, Instant.EPOCH, 30, status);
         when(booking.findAppointmentById(visit)).thenReturn(Optional.of(appointment));
+        when(booking.hasMedicalConsent(patient)).thenReturn(true);
         return appointment;
     }
 
@@ -123,6 +124,28 @@ class ConsultationServiceTest {
     private MockMvc lookupApi() {
         return MockMvcBuilders.standaloneSetup(new ClinicalController(service, mock(TreatmentPlanService.class)))
                 .setControllerAdvice(new GlobalExceptionHandler()).build();
+    }
+
+    @Test
+    void doctorCannotCreateOrReadBeforeConsent() throws Exception {
+        appointment(doctor, AppointmentStatus.SCHEDULED);
+        when(booking.isDoctorAssignedToPatient(doctor, patient)).thenReturn(true);
+        when(booking.hasMedicalConsent(patient)).thenReturn(false);
+        assertThatThrownBy(() -> service.create(request("H40"))).isInstanceOf(BusinessRuleException.class)
+                .extracting("code").isEqualTo("CONSENT_REQUIRED");
+
+        var api = lookupApi();
+        api.perform(get("/api/consultations").param("patientId", patient.toString()))
+                .andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.code").value("CONSENT_REQUIRED"));
+        api.perform(get("/api/consultations").param("appointmentId", visit.toString()))
+                .andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.code").value("CONSENT_REQUIRED"));
+        verifyNoInteractions(consultations);
+
+        var consultation = new ConsultationEntity(request("H40"), "H40");
+        when(consultations.findById(consultation.getId())).thenReturn(Optional.of(consultation));
+        api.perform(get("/api/consultations/{id}", consultation.getId()))
+                .andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.code").value("CONSENT_REQUIRED"));
+        verify(booking, never()).markAppointmentCompleted(any());
     }
 
     @Test

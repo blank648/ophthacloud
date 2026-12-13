@@ -33,6 +33,7 @@ public class TreatmentPlanService {
     public CreateTreatmentPlanResponse create(CreateTreatmentPlanRequest request) {
         var consultation = access.consultation(request.consultationId());
         UUID patientId = access.ownAppointment(consultation.getAppointmentId()).patientId();
+        access.requireMedicalConsent(patientId);
         if (request.dropsPerDose() <= 0) {
             throw new BusinessRuleException("INVALID_DOSE", "Drops per dose must be positive");
         }

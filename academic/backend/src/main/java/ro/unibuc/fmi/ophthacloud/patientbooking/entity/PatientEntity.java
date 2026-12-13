@@ -5,7 +5,10 @@ import ro.unibuc.fmi.ophthacloud.patientbooking.dto.CreatePatientRequest;
 import ro.unibuc.fmi.ophthacloud.patientbooking.dto.PatientSummary;
 import ro.unibuc.fmi.ophthacloud.securityaudit.api.UserAccountInfo;
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
+import java.util.Locale;
 import java.util.UUID;
 import org.hibernate.annotations.DynamicUpdate;
 import org.hibernate.annotations.JdbcTypeCode;
@@ -17,8 +20,15 @@ import org.hibernate.type.SqlTypes;
 public class PatientEntity {
     @Id
     private UUID id;
-    @Column(name = "user_id", nullable = false, unique = true)
+    @Column(name = "user_id", unique = true)
     private UUID userId;
+    @Column(name = "contact_email", length = 120)
+    private String contactEmail;
+    @JdbcTypeCode(SqlTypes.TIMESTAMP)
+    @Column(name = "medical_consent_at")
+    private Instant medicalConsentAt;
+    @Column(name = "medical_consent_by")
+    private UUID medicalConsentBy;
     @JdbcTypeCode(SqlTypes.CHAR)
     @Column(nullable = false, length = 13, unique = true)
     private String cnp;
@@ -56,9 +66,9 @@ public class PatientEntity {
 
     public PatientEntity() {}
 
-    public PatientEntity(UUID userId, CreatePatientRequest request) {
+    public PatientEntity(CreatePatientRequest request) {
         this.id = UUID.randomUUID();
-        this.userId = userId;
+        this.contactEmail = request.email() == null ? null : request.email().toLowerCase(Locale.ROOT);
         this.cnp = request.cnp();
         this.lastName = request.lastName().trim();
         this.firstName = request.firstName().trim();
@@ -72,7 +82,38 @@ public class PatientEntity {
         return userId;
     }
 
+    public String getContactEmail() {
+        return contactEmail;
+    }
+
+    public Instant getMedicalConsentAt() {
+        return medicalConsentAt;
+    }
+
+    public boolean hasAccount() {
+        return userId != null;
+    }
+
+    public boolean hasMedicalConsent() {
+        return medicalConsentAt != null;
+    }
+
+    public void grantMedicalConsent(Instant at, UUID actorUserId) {
+        if (!hasMedicalConsent()) {
+            // Match PostgreSQL timestamp precision so retries return the same instant.
+            medicalConsentAt = at.truncatedTo(ChronoUnit.MICROS);
+            medicalConsentBy = actorUserId;
+        }
+    }
+
+    public void attachAccount(UUID userId) {
+        this.userId = userId;
+        this.contactEmail = null;
+    }
+
     public PatientSummary summary(UserAccountInfo account) {
-        return new PatientSummary(id, cnp, lastName, firstName, phone, birthDate, sex, account.email(), account.active());
+        return new PatientSummary(id, cnp, lastName, firstName, phone, birthDate, sex,
+                account == null ? contactEmail : account.email(), account != null && account.active(),
+                hasAccount(), hasMedicalConsent(), medicalConsentAt);
     }
 }

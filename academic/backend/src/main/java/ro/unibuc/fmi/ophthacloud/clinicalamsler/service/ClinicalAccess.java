@@ -45,6 +45,12 @@ class ClinicalAccess {
         }
     }
 
+    void requireMedicalConsent(UUID patientId) {
+        if (!booking.hasMedicalConsent(patientId)) {
+            throw new BusinessRuleException("CONSENT_REQUIRED", "Medical data access consent is required");
+        }
+    }
+
     UUID patientForPlanList(UUID requestedId) {
         var user = current.currentUser();
         if (user.role() == UserRole.PATIENT) {
@@ -55,6 +61,7 @@ class ClinicalAccess {
             throw new BusinessRuleException("PATIENT_ID_REQUIRED", "Provide a patient ID");
         }
         requireAssignment(requestedId);
+        requireMedicalConsent(requestedId);
         return requestedId;
     }
 }

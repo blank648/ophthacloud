@@ -1,5 +1,6 @@
 package ro.unibuc.fmi.ophthacloud.patientbooking.repository;
 
+import java.sql.Timestamp;
 import java.time.LocalDate;
 import java.util.Optional;
 import ro.unibuc.fmi.ophthacloud.patientbooking.dto.PatientSummary;
@@ -13,6 +14,10 @@ import jakarta.persistence.LockModeType;
 public interface PatientRepository extends JpaRepository<PatientEntity, UUID> {
     Optional<PatientEntity> findByUserId(UUID userId);
     boolean existsByCnp(String cnp);
+    boolean existsByIdAndMedicalConsentAtIsNotNull(UUID id);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    Optional<PatientEntity> findLockedById(UUID id);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<PatientEntity> findLockedByUserId(UUID userId);
@@ -30,7 +35,8 @@ public interface PatientRepository extends JpaRepository<PatientEntity, UUID> {
 
     @Query(value = """
             select p.id as "patientId", p.user_id as "userId", p.cnp, p.last_name as "lastName", p.first_name as "firstName",
-                   p.phone, p.birth_date as "birthDate", p.sex
+                   p.phone, p.birth_date as "birthDate", p.sex,
+                   p.contact_email as "contactEmail", p.medical_consent_at as "medicalConsentAt"
             """ + SEARCH + " order by p.last_name, p.first_name, p.id",
             countQuery = "select count(*) " + SEARCH, nativeQuery = true)
     Page<SearchResult> search(UUID doctor, String q, String pattern, String phonePrefix, Pageable pageable);
@@ -44,10 +50,15 @@ public interface PatientRepository extends JpaRepository<PatientEntity, UUID> {
         String getPhone();
         LocalDate getBirthDate();
         String getSex();
+        String getContactEmail();
+        Timestamp getMedicalConsentAt();
 
         default PatientSummary summary(UserAccountInfo account) {
+            var consentAt = getMedicalConsentAt();
             return new PatientSummary(getPatientId(), getCnp(), getLastName(), getFirstName(),
-                    getPhone(), getBirthDate(), getSex(), account.email(), account.active());
+                    getPhone(), getBirthDate(), getSex(), account == null ? getContactEmail() : account.email(),
+                    account != null && account.active(), getUserId() != null, consentAt != null,
+                    consentAt == null ? null : consentAt.toInstant());
         }
     }
 }

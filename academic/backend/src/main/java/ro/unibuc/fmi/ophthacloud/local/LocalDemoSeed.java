@@ -42,6 +42,12 @@ class LocalDemoSeed implements ApplicationRunner {
                 UPDATE patients SET phone = '+40722000019'
                 WHERE id = '20000000-0000-4000-8000-000000000019' AND phone IS NULL
                 """);
+        jdbc.update("""
+                UPDATE patients
+                SET medical_consent_at = COALESCE(medical_consent_at, (NOW() AT TIME ZONE 'UTC') - INTERVAL '2 hours'),
+                    medical_consent_by = '70000000-0000-4000-8000-000000000019'
+                WHERE id = '20000000-0000-4000-8000-000000000019' AND medical_consent_at IS NULL
+                """);
         seedClinicalHistory();
     }
 

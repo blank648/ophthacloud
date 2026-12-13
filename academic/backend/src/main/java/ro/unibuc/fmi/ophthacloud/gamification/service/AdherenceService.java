@@ -111,6 +111,9 @@ public class AdherenceService {
         if (!booking.isDoctorAssignedToPatient(current.currentUser().userId(), patientId)) {
             throw new ResourceNotFoundException("Patient not found");
         }
+        if (!booking.hasMedicalConsent(patientId)) {
+            throw new BusinessRuleException("CONSENT_REQUIRED", "Medical data access consent is required");
+        }
         if (from.isAfter(to)) {
             throw new BusinessRuleException("INVALID_DATE_RANGE", "End date must be on or after start date");
         }
