@@ -77,9 +77,9 @@
 
 - [x] **`E2-01`** | **Toți trei** | Branch: `release/epic-review-rc1` | Dep: `INT-03` | Termen: **6–7 dec** *(Finalizat 10 dec — 0 P0, 138 BE + 47 FE, 2 parcurgeri E2E live fără 5xx, inventar în academic/STABILIZATION_BUG_INVENTORY_RC1.md)*
   - **DoD:** **Feature Freeze (7 dec, ora 20:00):** Traseul `E-05 → E-06 → E-01/E-02 → E-06` legat cap-la-cap pe PostgreSQL 16 (Docker), CI verde, inventar de bug-uri deschis pentru stabilizare.
-- [ ] **`DBG-01`** | **Toți trei** | Branch: `fix/dbg-cors-jwt-dto` | Dep: `E2-01` | Termen: **8–9 dec**
+- [x] **`DBG-01`** | **Toți trei** | Branch: `fix/dbg-cors-jwt-dto` | Dep: `E2-01` | Termen: **8–9 dec** *(Finalizat 12 dec — CORS/proxy, 401 redirect, DTO/UTC verificate în RC1; RR v7 flags aplicate în PR #7; JDK 26/Node 25/Hibernate documentate)*
   - **DoD:** Remediere bug-uri CORS/proxy Vite, expirare JWT `401` fără bucle la confirmare, aliniere serializare JSON (`camelCase`, enum-uri, ISO-8601 UTC vs. `Europe/Bucharest`).
-- [ ] **`DBG-02`** | **Dobrescu + Adrian** | Branch: `fix/dbg-concurrency-edges` | Dep: `DBG-01` | Termen: **10–11 dec**
+- [x] **`DBG-02`** | **Dobrescu + Adrian** | Branch: `fix/dbg-concurrency-edges` | Dep: `DBG-01` | Termen: **10–11 dec** *(Finalizat 12 dec — PR #7 + PR #8, 147 teste BE + 18/18 probe live concurență PostgreSQL 16 în `academic/docs/DBG-02_CONCURRENCY_EVIDENCE.md`)*
   - **DoD:** Verificare dublu-click / 2 tab-uri la confirmare (1 singur rând în `adherence_logs`), suprapuneri programări (`409`), rețetă emisă la prânz (fără doză retroactivă `MISSED` la `08:00`) + completare unit tests cu AI.
 - [ ] **`DBG-03`** | **Iovan + Adrian** | Branch: `fix/dbg-wcag-and-perf` | Dep: `DBG-02` | Termen: **12–13 dec**
   - **DoD:** Audit manual WCAG 2.1 AA pe desktop și mobil (`360 px`, text `100%/150%/200%`, contrast ≥`4.5:1`, navigare tastatură `Tab`/`Enter`) + probă performanță căutare `<300 ms` pe 10.000 fișe sintetice (`EXPLAIN ANALYZE`).
