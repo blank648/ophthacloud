@@ -152,7 +152,11 @@ export function DoctorWorkspace({ patient, appointmentId, service, onDocumented,
         </div>
         {consultation && <button type="button" className="continue-link" onClick={() => {
           setTab('treatment');
-          requestAnimationFrame(() => treatmentPanel.current?.focus());
+          requestAnimationFrame(() => {
+            if (treatmentPanel.current && !treatmentPanel.current.contains(document.activeElement)) {
+              treatmentPanel.current.focus();
+            }
+          });
         }}>
           Continuă cu tratamentul <ArrowRight aria-hidden="true" />
         </button>}
