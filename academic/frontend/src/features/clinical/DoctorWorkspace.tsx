@@ -10,11 +10,14 @@ import type { CreateConsultationRequest, CreateConsultationResponse, PatientDeta
 import { CalendarPicker } from './CalendarPicker';
 import { Field, QueryFeedback, SexMark } from './ClinicalFields';
 import { CustomSelect } from './CustomSelect';
+import { useTouchInput } from './useTouchInput';
 import { TimePicker } from './TimePicker';
 import { AdherencePreview } from './AdherencePreview';
 import { demoPatientId } from './mockClinicalService';
 import { birthWithAge, formatPhone, patientName } from './patientPresentation';
 import { useClinicalQuery } from './useClinicalQuery';
+
+import { PatientAccess } from './ReceptionForms';
 
 const tabs = [
   ['consultation', 'Consultație', ClipboardList],
@@ -22,10 +25,24 @@ const tabs = [
   ['adherence', 'Aderență', Eye],
 ] as const;
 
-export function DoctorWorkspace({ patient, appointmentId, service, onDocumented, onClose }: {
+function measurement(data: FormData, name: string) {
+  return String(data.get(name) ?? '').trim().replace(',', '.');
+}
+
+export function DoctorWorkspace({ patient, appointmentId, service, onDocumented, reloadPatient, onClose }: {
   patient: PatientDetails; appointmentId: string | null; service: ClinicalService;
-  onDocumented: () => void; onClose: () => void;
+  reloadPatient: () => void; onDocumented: () => void; onClose: () => void;
 }) {
+  const touch = useTouchInput();
+  // Native number fields can discard a comma before React receives the input.
+  const decimalInput = {
+    inputMode: 'decimal' as const,
+    type: touch ? 'text' : 'number',
+    min: 0,
+    step: 0.1,
+    pattern: touch ? '[0-9]+([.,][0-9])?' : undefined,
+    title: touch ? 'Introdu un număr întreg sau cu o zecimală.' : undefined,
+  };
   const [tab, setTab] = useState<(typeof tabs)[number][0]>('consultation');
   const [savedConsultation, setSavedConsultation] = useState<CreateConsultationRequest & CreateConsultationResponse>();
   const [busy, setBusy] = useState(false);
@@ -37,7 +54,7 @@ export function DoctorWorkspace({ patient, appointmentId, service, onDocumented,
   }, [savedConsultation]);
   const loadConsultation = useCallback((signal: AbortSignal) =>
     service.consultations(appointmentId!, signal), [service, appointmentId]);
-  const query = useClinicalQuery(appointmentId ? loadConsultation : null);
+  const query = useClinicalQuery(patient.medicalConsentGranted && appointmentId ? loadConsultation : null);
   const consultation = savedConsultation ?? query.data?.[0];
   const sample = USE_MOCKS && patient.patientId === demoPatientId ? clinical.createConsultation.request : undefined;
   const values = consultation ?? sample;
@@ -47,13 +64,15 @@ export function DoctorWorkspace({ patient, appointmentId, service, onDocumented,
     if (!appointmentId || consultation || busy || !query.data) return;
     const form = event.currentTarget;
     const data = new FormData(form);
+    const vaOd = measurement(data, 'vaOd');
+    const vaOs = measurement(data, 'vaOs');
+    if (!vaOd || !vaOs) { setError('Completează acuitatea vizuală pentru ambii ochi.'); return; }
     const request: CreateConsultationRequest = {
-      appointmentId, vaOd: String(data.get('vaOd')).trim(), vaOs: String(data.get('vaOs')).trim(),
-      iopOd: Number(data.get('iopOd')), iopOs: Number(data.get('iopOs')),
+      appointmentId, vaOd: vaOd + ' cc', vaOs: vaOs + ' cc',
+      iopOd: Number(measurement(data, 'iopOd')), iopOs: Number(measurement(data, 'iopOs')),
       biomicroscopyNotes: String(data.get('biomicroscopyNotes')).trim() || null,
       diagnosisIcd10: String(data.get('diagnosisIcd10')).trim().toUpperCase(),
     };
-    if (!request.vaOd || !request.vaOs) { setError('Completează acuitatea vizuală pentru ambii ochi.'); return; }
     setError('');
     setBusy(true);
     try {
@@ -79,6 +98,9 @@ export function DoctorWorkspace({ patient, appointmentId, service, onDocumented,
       </div></div>
       <button className="icon-button" aria-label="Închide fișa pacientului" onClick={onClose}><X aria-hidden="true" /></button>
     </div>
+    <PatientAccess patient={patient} service={service} reload={reloadPatient}
+      completed={patient.hasCompletedConsultation || Boolean(savedConsultation)} />
+    {patient.medicalConsentGranted && <>
     <nav className="patient-tabs" aria-label="Secțiuni fișă pacient">
       {tabs.map(([value, label, Icon]) => <button key={value} className={tab === value ? 'active' : ''}
         aria-current={tab === value ? 'page' : undefined} onClick={() => setTab(value)}><Icon aria-hidden="true" />{label}</button>)}
@@ -91,17 +113,26 @@ export function DoctorWorkspace({ patient, appointmentId, service, onDocumented,
         <div className="eye-measurements">
           <div className="measurement-head"><span>Parametru</span><strong>OD · Ochi drept</strong><strong>OS · Ochi stâng</strong></div>
           <div className="measurement-row"><span>Acuitate vizuală</span>
-            <label><span className="visually-hidden">Acuitate vizuală OD</span>
-              <input required name="vaOd" maxLength={16} readOnly={Boolean(consultation)} defaultValue={values?.vaOd} /></label>
-            <label><span className="visually-hidden">Acuitate vizuală OS</span>
-              <input required name="vaOs" maxLength={16} readOnly={Boolean(consultation)} defaultValue={values?.vaOs} /></label>
+            {(['vaOd', 'vaOs'] as const).map(field => {
+              const reading = values?.[field] ?? '';
+              const corrected = !consultation || /\s+cc$/i.test(reading.trim());
+              return <label key={field}>
+                <span className="visually-hidden">Acuitate vizuală {field === 'vaOd' ? 'OD' : 'OS'}{corrected && ' cu corecție'}</span>
+                <span className="measurement-control">
+                  <input required name={field} {...decimalInput} type={consultation ? 'text' : decimalInput.type}
+                    maxLength={13} readOnly={Boolean(consultation)}
+                    defaultValue={reading.trim().replace(/\s+cc$/i, '')} />
+                  {corrected && <span aria-hidden="true">cc</span>}
+                </span>
+              </label>;
+            })}
           </div>
           <div className="measurement-row"><span>Tensiune intraoculară</span>
             <label><span className="visually-hidden">TIO OD în mmHg</span><span className="measurement-control">
-              <input required type="number" min="0" max="999.9" step="0.1" name="iopOd" readOnly={Boolean(consultation)} defaultValue={values?.iopOd} />
+              <input required {...decimalInput} max="999.9" pattern={touch ? '[0-9]{1,3}([.,][0-9])?' : undefined} name="iopOd" readOnly={Boolean(consultation)} defaultValue={values?.iopOd} />
               <span aria-hidden="true">mmHg</span></span></label>
             <label><span className="visually-hidden">TIO OS în mmHg</span><span className="measurement-control">
-              <input required type="number" min="0" max="999.9" step="0.1" name="iopOs" readOnly={Boolean(consultation)} defaultValue={values?.iopOs} />
+              <input required {...decimalInput} max="999.9" pattern={touch ? '[0-9]{1,3}([.,][0-9])?' : undefined} name="iopOs" readOnly={Boolean(consultation)} defaultValue={values?.iopOs} />
               <span aria-hidden="true">mmHg</span></span></label>
           </div>
         </div>
@@ -131,6 +162,7 @@ export function DoctorWorkspace({ patient, appointmentId, service, onDocumented,
       <TreatmentEditor patientId={patient.patientId} consultationId={consultation?.consultationId} service={service} />
     </div>
     {tab === 'adherence' && <AdherencePreview patientId={patient.patientId} />}
+    </>}
   </section>;
 }
 

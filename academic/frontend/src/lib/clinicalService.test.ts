@@ -48,9 +48,8 @@ describe('live clinical API', () => {
     expect(fetch.mock.calls[0][0]).toBe('/api/patients/search?q=%2B40722000019&page=0&size=50');
   });
 
-  it('posts the authenticated registration and returns the initial credentials', async () => {
-    const result = { patientId: 'patient-id', userId: 'user-id',
-      initialCredentials: { email: patient.email, temporaryPassword: 'one-time-password' } };
+  it('posts the authenticated registration and defers account creation', async () => {
+    const result = { patientId: 'patient-id', userId: null, initialCredentials: null };
     const fetch = respond(201, result);
     setAccessToken('staff-token');
     await expect(clinicalService.createPatient(patient)).resolves.toEqual(result);

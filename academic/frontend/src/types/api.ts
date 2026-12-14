@@ -44,7 +44,7 @@ export interface CurrentUserResponse {
 }
 
 export interface CreatePatientRequest {
-  email: string;
+  email?: string;
   cnp: string;
   lastName: string;
   firstName: string;
@@ -60,8 +60,8 @@ export interface InitialCredentials {
 
 export interface CreatePatientResponse {
   patientId: string;
-  userId: string;
-  initialCredentials: InitialCredentials;
+  userId: null;
+  initialCredentials: null;
 }
 
 export interface PatientSummary {
@@ -72,11 +72,15 @@ export interface PatientSummary {
   phone: string | null;
   birthDate: string;
   sex: string;
-  email: string;
+  email: string | null;
+  hasAccount: boolean;
+  medicalConsentGranted: boolean;
+  medicalConsentAt: string | null;
   accountActive: boolean;
 }
 
 export interface PatientDetails extends PatientSummary {
+  hasCompletedConsultation: boolean;
   appointments: AppointmentSummary[];
 }
 
@@ -99,6 +103,8 @@ export interface AppointmentSummary {
   patientPhone: string | null;
   patientBirthDate: string;
   patientSex: string;
+  patientHasMedicalConsent: boolean;
+  patientHasAccount: boolean;
 }
 
 export interface CreateAppointmentRequest {

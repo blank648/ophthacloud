@@ -10,9 +10,9 @@ import type {
 export const PATIENT_PAGE_SIZE = 50;
 
 interface AgendaFilter {
-  date: string;
   doctorId?: string;
   patientId?: string;
+  date?: string;
 }
 
 function post<T>(path: string, body?: object): Promise<T> {
@@ -22,10 +22,10 @@ function post<T>(path: string, body?: object): Promise<T> {
 export const clinicalService = {
   doctors: (signal?: AbortSignal) => apiRequest<DoctorSummary[]>('/doctors', { signal }),
   appointments: ({ date, doctorId, patientId }: AgendaFilter, signal?: AbortSignal) => {
-    const params = new URLSearchParams(clinicDayBounds(date));
+    const params = new URLSearchParams(date ? clinicDayBounds(date) : undefined);
     if (doctorId) params.set('doctorId', doctorId);
     if (patientId) params.set('patientId', patientId);
-    return apiRequest<AppointmentSummary[]>(`/appointments?${params}`, { signal });
+    return apiRequest<AppointmentSummary[]>(params.size ? `/appointments?${params}` : '/appointments', { signal });
   },
   searchPatients: (q: string, page: number, signal?: AbortSignal) => {
     const params = new URLSearchParams({ q: q.trim(), page: String(page), size: String(PATIENT_PAGE_SIZE) });
@@ -33,6 +33,9 @@ export const clinicalService = {
   },
   patientDetails: (id: string, signal?: AbortSignal) => apiRequest<PatientDetails>(`/patients/${id}`, { signal }),
   createPatient: (request: CreatePatientRequest) => post<CreatePatientResponse>('/patients', request),
+  grantConsent: (id: string) => post<{ patientId: string; medicalConsentGranted: boolean; medicalConsentAt: string }>(`/patients/${id}/consent`),
+  createAccount: (id: string, email: string) =>
+    post<{ patientId: string; userId: string; initialCredentials: InitialCredentials }>(`/patients/${id}/account`, { email }),
   resetCredentials: (id: string) => post<InitialCredentials>(`/patients/${id}/credentials/reset`),
   createAppointment: (request: CreateAppointmentRequest) => post<CreateAppointmentResponse>('/appointments', request),
   consultations: (appointmentId: string, signal?: AbortSignal) =>
@@ -46,6 +49,11 @@ export const clinicalService = {
 export type ClinicalService = typeof clinicalService;
 
 const errorMessages: Record<string, string> = {
+  CONSENT_REQUIRED: 'Este necesar acordul pacientului pentru acces la datele medicale.',
+  CONSULTATION_REQUIRED: 'Contul se poate crea după prima consultație finalizată.',
+  EMAIL_REQUIRED: 'Introdu adresa de e-mail a pacientului.',
+  ACCOUNT_ALREADY_EXISTS: 'Pacientul are deja cont. Redeschide fișa.',
+  ACCOUNT_NOT_CREATED: 'Pacientul nu are încă un cont.',
   PATIENT_EXISTS: 'Există deja un pacient cu acest CNP sau cu această adresă de e-mail. Caută fișa existentă.',
   INVALID_CNP: 'CNP-ul este invalid sau data de naștere nu corespunde. Verifică documentul pacientului.',
   APPOINTMENT_OVERLAP: 'Interval indisponibil. Medicul are deja o programare care se suprapune. Alege altă oră.',

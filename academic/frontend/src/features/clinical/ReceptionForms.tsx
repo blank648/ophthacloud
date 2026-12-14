@@ -1,12 +1,12 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
-import { ArrowLeft, CircleCheck, UserRound, X } from 'lucide-react';
+import { ArrowLeft, CalendarDays, ChevronDown, CircleCheck, Clock3, Search, SearchX, Shield, ShieldCheck, UserRound, X } from 'lucide-react';
 import { clinicAppointmentInstant, clinicToday, formatClinicDateTime } from '../../lib/clinicTime';
 import { clinicalError } from '../../lib/clinicalService';
 import type { ClinicalService } from '../../lib/clinicalService';
 import type { DoctorSummary, InitialCredentials, PatientDetails } from '../../types/api';
 import { CalendarPicker } from './CalendarPicker';
-import { Field, QueryFeedback, SexMark, VisitStatus } from './ClinicalFields';
+import { Field, QueryFeedback, SexMark } from './ClinicalFields';
 import { CustomSelect } from './CustomSelect';
 import { TimePicker } from './TimePicker';
 import { birthFromCnp, birthWithAge, formatPhone, normalizePhone, patientName } from './patientPresentation';
@@ -30,28 +30,70 @@ function CredentialPanel({ credentials, onDismiss }: {
   </section>;
 }
 
-export function PatientAside({ patientId, details, service, onClose }: {
-  patientId: string; details: ReturnType<typeof useClinicalQuery<PatientDetails>>;
-  service: ClinicalService; onClose: () => void;
+export function PatientAccess({ patient, service, reload, completed = patient.hasCompletedConsultation }: {
+  patient: PatientDetails; service: ClinicalService; reload: () => void; completed?: boolean;
 }) {
-  const [credentials, setCredentials] = useState<InitialCredentials | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const reset = useRef<HTMLButtonElement>(null);
-  const patient = details.data;
+  const [credentials, setCredentials] = useState<InitialCredentials | null>(null);
+  const consent = patient.medicalConsentAt && formatClinicDateTime(patient.medicalConsentAt);
 
-  async function resetCredentials() {
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
     if (busy) return;
-    setError('');
+    const form = event.currentTarget;
     setBusy(true);
+    setError('');
     try {
-      setCredentials(await service.resetCredentials(patientId));
+      if (!patient.medicalConsentGranted) {
+        await service.grantConsent(patient.patientId);
+        if (form.isConnected) reload();
+      } else {
+        const email = String(new FormData(form).get('email')).trim();
+        const result = await service.createAccount(patient.patientId, email);
+        setCredentials(result.initialCredentials);
+      }
     } catch (failure) {
-      setError(clinicalError(failure, 'Parola temporară nu a putut fi generată. Încearcă din nou.'));
+      setError(clinicalError(failure, 'Datele nu au putut fi salvate. Încearcă din nou.'));
     } finally {
       setBusy(false);
     }
   }
+
+  if (credentials) return <CredentialPanel credentials={credentials} onDismiss={reload} />;
+  return <form className="patient-access" onSubmit={submit}>
+    {patient.medicalConsentGranted ? <>
+      <div className="consent-status" role="status">
+        <ShieldCheck aria-hidden="true" />
+        <div><strong>Acord înregistrat</strong>
+          {consent && <time dateTime={patient.medicalConsentAt ?? undefined}>
+            <span><CalendarDays aria-hidden="true" />{consent.date.split('-').reverse().join('.')}</span>
+            <span><Clock3 aria-hidden="true" />{consent.time}</span>
+          </time>}
+        </div>
+      </div>
+      {!patient.hasAccount && (completed ? <>
+        <Field label="E-mail pentru cont"><input name="email" type="email" required maxLength={120} defaultValue={patient.email ?? ''} /></Field>
+        <button className="clinic-button secondary" disabled={busy}>Creează contul pacientului</button>
+      </> : <p>Contul poate fi creat după prima consultație finalizată.</p>)}
+    </> : <>
+      <div className="consent-status consent-pending">
+        <Shield aria-hidden="true" />
+        <strong>Acord pentru acces la datele medicale</strong>
+        <p>Doar medicul atribuit poate consulta investigațiile, diagnosticele, tratamentul și istoricul administrării. Dosarul se păstrează conform termenelor legale aplicabile.</p>
+        <label className="clinic-check"><input type="checkbox" required /> Pacientul și-a dat acordul la sosire.</label>
+      </div>
+      <button className="clinic-button secondary" disabled={busy}>Înregistrează acordul</button>
+    </>}
+    {error && <p className="clinic-error" role="alert">{error}</p>}
+  </form>;
+}
+
+export function PatientAside({ details, service, onClose }: {
+  details: ReturnType<typeof useClinicalQuery<PatientDetails>>;
+  service: ClinicalService; onClose: () => void;
+}) {
+  const patient = details.data;
 
   return <aside className="workspace-panel patient-aside">
     <div className="section-heading">
@@ -64,31 +106,95 @@ export function PatientAside({ patientId, details, service, onClose }: {
       <dl className="patient-facts">
         <div><dt>Telefon</dt><dd>{formatPhone(patient.phone)}</dd></div>
         <div><dt>CNP</dt><dd>{patient.cnp}</dd></div>
-        <div><dt>E-mail cont</dt><dd>{patient.email}</dd></div>
-        <div><dt>Cont pacient</dt><dd>{patient.accountActive ? 'Activ' : 'Suspendat'}</dd></div>
+        <div><dt>E-mail</dt><dd>{patient.email || '—'}</dd></div>
+        <div><dt>Cont pacient</dt><dd>{!patient.hasAccount ? 'Necreat' : patient.accountActive ? 'Activ' : 'Suspendat'}</dd></div>
       </dl>
-      {patient.appointments.length > 0 && <section className="patient-history">
-        <h3>Programări</h3>
-        <ul>{patient.appointments.map(appointment => {
-          const { date, time } = formatClinicDateTime(appointment.scheduledAt);
-          return <li key={appointment.appointmentId}>
-            <time dateTime={appointment.scheduledAt}>{date.split('-').reverse().join('.')} · {time}</time>
-            <span>{appointment.doctorName}</span><VisitStatus status={appointment.status} />
-          </li>;
-        })}</ul>
-      </section>}
-      {error && <p className="clinic-error clinical-query-feedback" role="alert">{error}</p>}
-      {credentials ? <CredentialPanel credentials={credentials} onDismiss={() => {
-        setCredentials(null);
-        requestAnimationFrame(() => reset.current?.focus());
-      }} /> : <button ref={reset} className="clinic-button secondary" disabled={busy} onClick={resetCredentials}>
-        {busy ? 'Se generează parola…' : 'Generează o parolă temporară nouă'}
-      </button>}
+      <PatientAccess patient={patient} service={service} reload={details.reload} />
     </>}
   </aside>;
 }
 
 interface PatientChoice { patientId: string; name: string }
+
+function PatientPicker({ service, choice, setChoice }: {
+  service: ClinicalService; choice?: PatientChoice; setChoice: (item?: PatientChoice) => void;
+}) {
+  const [query, setQuery] = useState('');
+  const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(-1);
+  const inputId = useId();
+  const listId = useId();
+  const inputRef = useRef<HTMLInputElement>(null);
+  const results = usePatientSearch(service, query, 0, open);
+  const options = results.data?.items ?? [];
+  function choose(index: number) {
+    const item = options[index];
+    if (!item) return;
+    setChoice({ patientId: item.patientId, name: patientName(item) });
+    setQuery('');
+    setOpen(false);
+    setActive(-1);
+  }
+  useEffect(() => {
+    if (open && active >= 0) document.getElementById(`${listId}-${active}`)?.scrollIntoView({ block: 'nearest' });
+  }, [open, active, listId]);
+
+  function toggleList() {
+    if (open) { setOpen(false); setActive(-1); } else { setOpen(true); }
+    inputRef.current?.focus();
+  }
+
+  return (
+      <div className="patient-picker" onBlur={event => {
+        if (!event.currentTarget.contains(event.relatedTarget)) { setOpen(false); setActive(-1); }
+      }}>
+        <div className="form-field">
+          <label htmlFor={inputId}>Pacient</label>
+          <div className="patient-combobox" onClick={() => inputRef.current?.focus()}>
+            <Search aria-hidden="true" />
+            <input id={inputId} ref={inputRef} role="combobox" aria-expanded={open} aria-controls={open ? listId : undefined}
+              aria-autocomplete="list" aria-activedescendant={open && options[active] ? `${listId}-${active}` : undefined}
+              autoComplete="off" placeholder="Selectează pacientul" value={choice?.name ?? query}
+              onFocus={event => { if (choice) event.target.select(); setOpen(true); }}
+              onClick={() => setOpen(true)}
+              onChange={event => {
+                setChoice(undefined); setQuery(event.target.value); setActive(-1); setOpen(true);
+              }}
+              onKeyDown={event => {
+                if (event.key === 'Escape' && open) {
+                  event.preventDefault(); event.stopPropagation(); setOpen(false); setActive(-1);
+                } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+                  event.preventDefault();
+                  setOpen(true);
+                  if (options.length) setActive(event.key === 'ArrowDown'
+                    ? Math.min(active + 1, options.length - 1) : active <= 0 ? options.length - 1 : active - 1);
+                } else if (event.key === 'Enter' && open) {
+                  event.preventDefault();
+                  choose(active);
+                }
+              }} />
+            <button type="button" className="patient-combobox-toggle" tabIndex={-1}
+              aria-label={open ? 'Închide lista de pacienți' : 'Deschide lista de pacienți'}
+              onMouseDown={event => event.preventDefault()} onClick={toggleList}>
+              <ChevronDown aria-hidden="true" className={open ? 'is-open' : undefined} />
+            </button>
+          </div>
+        </div>
+        {open && <div className="patient-options">
+          <QueryFeedback {...results} label="pacienții" onRetry={results.reload} />
+          {results.data?.items.length === 0 && <p className="patient-empty" role="status"><SearchX aria-hidden="true" /><span>Niciun pacient găsit.<small>Încearcă un alt nume, CNP sau telefon.</small></span></p>}
+          <div role="listbox" id={listId} aria-label="Pacienți găsiți">
+            {options.map((item, index) => <div key={item.patientId} role="option" id={`${listId}-${index}`}
+              aria-selected={choice?.patientId === item.patientId} className={index === active ? 'active' : ''}
+              onMouseDown={event => event.preventDefault()} onClick={() => choose(index)}>
+              <strong>{patientName(item)}</strong>
+              <small><span>{birthWithAge(item.birthDate)}</span> · <span className="patient-option-phone">{formatPhone(item.phone)}</span></small>
+            </div>)}
+          </div>
+        </div>}
+      </div>
+  );
+}
 
 export function Booking({ patient, doctors, date, doctorId, service, onClose, onSave }: {
   patient?: PatientChoice; doctors: DoctorSummary[]; date: string; doctorId: string; service: ClinicalService;
@@ -98,12 +204,7 @@ export function Booking({ patient, doctors, date, doctorId, service, onClose, on
   const [error, setError] = useState('');
   const [time, setTime] = useState('09:00');
   const [busy, setBusy] = useState(false);
-  const [query, setQuery] = useState('');
   const [choice, setChoice] = useState(patient);
-  const results = usePatientSearch(service, query, 0);
-  const choices = results.data?.items.map(p => ({ patientId: p.patientId, name: patientName(p) })) ?? [];
-  if (choice && !choices.some(result => result.patientId === choice.patientId)) choices.unshift(choice);
-
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy) return;
@@ -140,18 +241,7 @@ export function Booking({ patient, doctors, date, doctorId, service, onClose, on
       <button className="icon-button" aria-label="Închide formularul de programare" onClick={onClose}><X aria-hidden="true" /></button>
     </div>
     <form className="panel-form" onSubmit={submit}>
-      <Field label="Caută pacient pentru programare">
-        <input type="search" value={query} onChange={event => setQuery(event.target.value)} />
-      </Field>
-      <QueryFeedback {...results} label="pacienții" onRetry={results.reload} />
-      {results.data?.items.length === 0 && <p role="status">Niciun pacient găsit.</p>}
-      <Field label="Pacient">
-        <CustomSelect name="patient" value={choice?.patientId ?? ''} required
-          onValueChange={id => { setChoice(choices.find(p => p.patientId === id)); setError(''); }}>
-          <option value="" disabled>Alege pacientul</option>
-          {choices.map(p => <option key={p.patientId} value={p.patientId}>{p.name}</option>)}
-        </CustomSelect>
-      </Field>
+      <PatientPicker service={service} choice={choice} setChoice={item => { setChoice(item); setError(''); }} />
       <Field label="Medic">
         <CustomSelect name="doctor" defaultValue={doctorId} onValueChange={() => setError('')}>
           <option value="" disabled>Alege medicul</option>
@@ -191,7 +281,7 @@ export function Registration({ service, onBack, onCreate }: {
   const [cnp, setCnp] = useState('');
   const [touched, setTouched] = useState(false);
   const [error, setError] = useState('');
-  const [credentials, setCredentials] = useState<InitialCredentials | null>(null);
+
   const [busy, setBusy] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => { heading.current?.focus(); }, []);
@@ -212,12 +302,12 @@ export function Registration({ service, onBack, onCreate }: {
     setError('');
     try {
       const result = await service.createPatient({
-        email: String(data.get('email')).trim(), cnp, firstName: String(data.get('firstName')).trim(),
+        email: String(data.get('email')).trim() || undefined, cnp, firstName: String(data.get('firstName')).trim(),
         lastName: String(data.get('lastName')).trim(), birthDate, sex, phone: phone || undefined,
       });
       if (form.isConnected) {
         onCreate(result.patientId, cnp);
-        setCredentials(result.initialCredentials);
+        onBack();
       }
     } catch (failure) {
       setError(clinicalError(failure, 'Fișa pacientului nu a putut fi creată. Verifică datele și încearcă din nou.'));
@@ -228,11 +318,9 @@ export function Registration({ service, onBack, onCreate }: {
 
   return <>
     <button className="back-link" onClick={onBack}><ArrowLeft aria-hidden="true" />Înapoi la pacienți</button>
-    <div className="page-heading"><div><h1 ref={heading} tabIndex={-1}>{credentials ? 'Pacient înregistrat' : 'Pacient nou'}</h1>
-      <p>{credentials ? 'Fișa și contul pacientului au fost create.' : 'Datele de identificare și accesul pacientului la platformă.'}</p>
+    <div className="page-heading"><div><h1 ref={heading} tabIndex={-1}>Pacient nou</h1>
     </div></div>
-    {credentials ? <CredentialPanel credentials={credentials} onDismiss={onBack} /> :
-      <form className="workspace-panel registration-panel" onSubmit={submit}>
+    <form className="workspace-panel registration-panel" onSubmit={submit}>
         <div className="section-heading"><h2>Date pacient</h2><span>Câmpurile marcate * sunt obligatorii</span></div>
         <div className="registration-fields">
           <Field label="Nume *"><input name="lastName" required maxLength={80} autoComplete="off" placeholder="Numele de familie" /></Field>
@@ -253,15 +341,15 @@ export function Registration({ service, onBack, onCreate }: {
               if (event.target.value) event.target.value = formatPhone(event.target.value);
             }} />
           </Field>
-          <Field label="Adresă de e-mail *" hint="Pacientul va folosi această adresă pentru autentificare.">
-            <input name="email" type="email" required maxLength={120} placeholder="nume@exemplu.ro" />
+          <Field label="Adresă de e-mail (opțional)">
+            <input name="email" type="email" maxLength={120} placeholder="nume@exemplu.ro" />
           </Field>
         </div>
         {error && <p className="clinic-error registration-error" role="alert">{error}</p>}
         <div className="form-actions">
           <button type="button" className="clinic-button secondary" onClick={onBack}>Renunță</button>
-          <button className="clinic-button primary-action" disabled={busy}><UserRound aria-hidden="true" />{busy ? 'Se creează fișa…' : 'Creează fișa și contul'}</button>
+          <button className="clinic-button primary-action" disabled={busy}><UserRound aria-hidden="true" />{busy ? 'Se creează fișa…' : 'Creează fișa'}</button>
         </div>
-      </form>}
+      </form>
   </>;
 }
