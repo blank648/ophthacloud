@@ -139,25 +139,6 @@
 }
 
 .patient-medication-row { display: flex; align-items: center; gap: .3rem; min-width: 0; }
-.patient-dashboard .leaflet-toggle { display: grid; place-items: center; width: 48px; height: 48px; border: 0; border-radius: 8px; background: transparent; color: var(--text); }
-.patient-dashboard .leaflet-toggle:hover { background: var(--control-hover-bg); }
-.patient-dashboard .leaflet-toggle svg { width: 22px; height: 22px; }
-.leaflet-popover {
-  z-index: 100;
-  box-sizing: border-box;
-  width: max-content;
-  max-width: min(24ch, calc(100vw - 16px));
-  padding: .65rem .85rem;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--surface);
-  color: var(--text);
-  box-shadow: 0 3px 12px #0002;
-}
-.leaflet-popover a { color: var(--link-hover); text-decoration: underline; }
-.leaflet-popover small { display: block; color: var(--muted); font-size: .85rem; }
-:root[data-high-contrast='true'] .leaflet-popover a { color: var(--primary); }
-
 .patient-next-dose[data-complete='true'] {
   place-content: center;
   text-align: center;
@@ -166,4 +147,35 @@
 .patient-next-dose[data-complete='true'] h2 {
   flex-direction: column;
   gap: .65em;
+}
+
+.workspace-shell .main-content:has(.patient-dashboard) { display: flex; flex-direction: column; }
+.patient-dashboard { flex-shrink: 0; }
+/* Allow for the 3px high-contrast focus ring and its 3px offset inside the scroll area. */
+.patient-privacy { display: flex; justify-content: flex-end; margin-top: auto; padding-inline: 6px; }
+.patient-privacy .info-toggle {
+  display: flex;
+  gap: 10px;
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  min-height: 48px;
+  padding: 8px 12px;
+  font-size: .85rem;
+  text-align: left;
+  overflow-wrap: anywhere;
+  background: var(--surface);
+  border: 1px solid var(--soft-line);
+  color: var(--text);
+}
+.patient-privacy .info-symbol { flex: none; }
+.patient-privacy .info-toggle:hover { background: var(--control-hover-bg); }
+.patient-privacy .info-toggle:is(:active, [data-pinned=true]) { background: var(--primary); color: var(--on-primary); }
+.privacy-popover { width: 25rem; max-width: calc(100vw - 24px); max-height: 70dvh; overflow-y: auto; overscroll-behavior: contain; background: #f9f7f8; border-color: var(--soft-line); font-size: .85rem; overflow-wrap: anywhere; }
+.privacy-popover p { color: var(--muted); line-height: 1.5; }
+:root[data-high-contrast='true'] .privacy-popover { background: var(--surface); }
+@media (max-width: 760px) {
+  .patient-privacy { padding-inline: 0; }
+  .patient-privacy .info-toggle { width: 100%; justify-content: center; border-radius: 16px; }
+  .patient-privacy .info-toggle:focus-visible { outline-offset: -3px; }
 }

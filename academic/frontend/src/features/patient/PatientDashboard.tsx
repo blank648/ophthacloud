@@ -2,9 +2,9 @@ import { adherenceService } from '../../lib/adherenceService';
 import { ApiClientError, USE_MOCKS } from '../../lib/apiClient';
 import { formatClinicDateTime } from '../../lib/clinicTime';
 import type { TodayAdherenceResponse } from '../../types/api';
-import { autoUpdate, flip, FloatingFocusManager, FloatingPortal, offset, safePolygon, shift, useClick, useDismiss, useFloating, useFocus, useHover, useInteractions, useRole } from '@floating-ui/react';
+import { InfoPopover } from '../../components/InfoPopover';
 import { useEffect, useRef, useState } from 'react';
-import { BriefcaseMedical, CalendarDays, Check, CircleCheck, Clock3, Droplet, Flame, Info } from 'lucide-react';
+import { BriefcaseMedical, CalendarDays, Check, CircleCheck, Clock3, Droplet, Flame } from 'lucide-react';
 import { createMockAdherence } from './mockAdherence';
 import './patientDashboard.css';
 
@@ -55,34 +55,6 @@ function dosageLabel(drops: number, eye: 'OD' | 'OS' | 'AO'): string {
   const count = drops === 1 ? 'o picătură' : `${drops} picături`;
   if (eye === 'AO') return `Câte ${count} în fiecare ochi`;
   return `${drops === 1 ? 'O picătură' : count} în ochiul ${eye === 'OD' ? 'drept' : 'stâng'}`;
-}
-
-function LeafletInfo() {
-  const [open, setOpen] = useState(false);
-  const { refs, floatingStyles, context } = useFloating({
-    open, onOpenChange: setOpen, placement: 'top-start', strategy: 'fixed',
-    middleware: [offset(4), flip({ padding: 8 }), shift({ padding: 8 })],
-    whileElementsMounted: autoUpdate,
-  });
-  const hover = useHover(context, { mouseOnly: true, delay: { open: 250, close: 100 }, handleClose: safePolygon() });
-  const focus = useFocus(context);
-  const click = useClick(context);
-  const dismiss = useDismiss(context);
-  const role = useRole(context, { role: 'dialog' });
-  const { getReferenceProps, getFloatingProps } = useInteractions([hover, focus, click, dismiss, role]);
-  return <>
-    <button ref={refs.setReference} type="button" className="leaflet-toggle" aria-label="Informații despre prospect" {...getReferenceProps()}>
-      <Info className="info-symbol" aria-hidden="true" />
-    </button>
-    {open && <FloatingPortal>
-      <FloatingFocusManager context={context} modal={false} initialFocus={-1}>
-        <div ref={refs.setFloating} style={floatingStyles} className="leaflet-popover" {...getFloatingProps({ 'aria-label': 'Prospectul medicamentului' })}>
-          <a href="https://www.anm.ro/_/_PRO/PRO_9947_10.05.17.pdf" target="_blank" rel="noopener noreferrer">Citește prospectul</a>
-          <small>(se deschide în format PDF pe site-ul ANMDMR)</small>
-        </div>
-      </FloatingFocusManager>
-    </FloatingPortal>}
-  </>;
 }
 
 export function PatientDashboard({ scenario }: { scenario: string | null }) {
@@ -156,7 +128,8 @@ export function PatientDashboard({ scenario }: { scenario: string | null }) {
     }
   }
 
-  return <section ref={dashboard} className="patient-dashboard" aria-labelledby="workspace-title">
+  return <>
+  <section ref={dashboard} className="patient-dashboard" aria-labelledby="workspace-title">
     <h1 id="workspace-title" className="patient-dashboard-heading" ref={heading} tabIndex={-1}>Tratamentul de azi</h1>
     {!today ? <div className="patient-dose-panel">
       {loadError ? <>
@@ -171,7 +144,10 @@ export function PatientDashboard({ scenario }: { scenario: string | null }) {
       <h2>{dose ? <BriefcaseMedical aria-hidden="true" /> : today.expectedToday === 0 ? <Droplet aria-hidden="true" /> : <CircleCheck aria-hidden="true" />} {dose ? 'Următoarea doză' : today.expectedToday > 0 ? 'Toate dozele sunt confirmate' : 'Fără tratament activ'}</h2>
       {dose ? <>
         <div className="patient-dose-details"><div><div className="patient-medication-row"><p className="patient-medication">{dose.medicationName}</p>
-          {USE_MOCKS && dose.medicationName === 'Timolol Eipico 5 mg/ml' && <LeafletInfo />}
+          {USE_MOCKS && dose.medicationName === 'Timolol Eipico 5 mg/ml' && <InfoPopover label="Informații despre prospect" panelLabel="Prospectul medicamentului">
+            <a href="https://www.anm.ro/_/_PRO/PRO_9947_10.05.17.pdf" target="_blank" rel="noopener noreferrer">Citește prospectul</a>
+            <small>(se deschide în format PDF pe site-ul ANMDMR)</small>
+          </InfoPopover>}
         </div>
         <p>{dosageLabel(dose.dropsPerDose, dose.targetEye)}</p></div>
         <p className="patient-dose-time"><Clock3 aria-hidden="true" /><span>Ora programată <time dateTime={dose.localTime}>{dose.localTime}</time></span></p></div>
@@ -220,5 +196,9 @@ export function PatientDashboard({ scenario }: { scenario: string | null }) {
     </section>}
     {today.expectedToday === 0 && <p role="status">Puncte acumulate: <strong>{today.totalPoints}</strong></p>}
     </>}
-  </section>;
+  </section>
+  <footer className="patient-privacy"><InfoPopover label="Confidențialitate și păstrarea datelor" showLabel>
+    <p>La prima vizită, ți se cere acordul pentru ca medicul care se ocupă de tine să poată consulta investigațiile, diagnosticele, tratamentul și istoricul administrării dozelor. Recepția vede datele de identificare și programările. Clinica păstrează dosarul medical conform termenelor legale aplicabile.</p>
+  </InfoPopover></footer>
+  </>;
 }

@@ -117,12 +117,7 @@ h1 { font: inherit; font-size: 1.85rem; font-weight: 600; line-height: 1.2; lett
 .field input[aria-invalid='true'], .password:has(input[aria-invalid='true']) { border-color: var(--error-text); }
 .label-row { display: flex; align-items: center; gap: 4px; min-height: 48px; margin-bottom: 3px; }
 .label-row label { margin: 0; }
-.info-wrap { position: relative; display: inline-flex; }
-.info-wrap .icon-button { color: var(--muted); }
-.info-wrap .icon-button:hover { color: var(--control-hover-text); }
 .info-symbol path { transform: skewX(-14deg); transform-origin: 12px 12px; }
-.tooltip { position: fixed; z-index: 4; width: max-content; max-width: none; white-space: nowrap; padding: 9px 12px; font-size: 0.85rem; line-height: 1.5; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; color: var(--text); box-shadow: 0 6px 20px rgba(27, 30, 35, 0.08); }
-.tooltip.inline { display: block; position: static; width: 100%; max-width: 100%; white-space: normal; margin: 0 0 10px; box-shadow: none; }
 .password { display: flex; border: 1px solid var(--line); border-radius: var(--radius); background: var(--field); }
 .password input { border: 0; background: transparent; }
 .password button { margin: 2px; }
@@ -148,7 +143,7 @@ h1 { font: inherit; font-size: 1.85rem; font-weight: 600; line-height: 1.2; lett
 .spinner { animation: spin 1s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 :root[data-high-contrast='true'] .panel, :root[data-high-contrast='true'] .settings-panel { border: 2px solid var(--line); box-shadow: none; }
-:root[data-high-contrast='true'] .field input, :root[data-high-contrast='true'] .password, :root[data-high-contrast='true'] .settings-trigger, :root[data-high-contrast='true'] .font-stepper, :root[data-high-contrast='true'] .tooltip { border: 2px solid var(--line); box-shadow: none; }
+:root[data-high-contrast='true'] .field input, :root[data-high-contrast='true'] .password, :root[data-high-contrast='true'] .settings-trigger, :root[data-high-contrast='true'] .font-stepper, :root[data-high-contrast='true'] .info-popover { border: 2px solid var(--line); box-shadow: none; }
 :root[data-high-contrast='true'] .password input { border: 0; }
 :root[data-high-contrast='true'] .primary { border: 2px solid var(--primary); }
 :root[data-high-contrast='true'] .primary:disabled { border-style: dashed; }
@@ -182,11 +177,6 @@ h1 { font: inherit; font-size: 1.85rem; font-weight: 600; line-height: 1.2; lett
   .settings-panel { padding: 16px; }
   .primary { overflow-wrap: anywhere; }
 }
-@media (max-width: 400px) {
-  .settings-trigger .trigger-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .settings-trigger .chevron { display: none; }
-  .settings-trigger { padding: 10px; }
-}
 @media (max-height: 800px) and (min-width: 701px) {
   .header { min-height: 64px; padding-block: 8px; }
   .main-content { padding-block: 8px 12px; }
@@ -211,7 +201,10 @@ h1 { font: inherit; font-size: 1.85rem; font-weight: 600; line-height: 1.2; lett
 @media (prefers-reduced-motion: reduce) { .spinner { animation: none; } }
 @media (forced-colors: active) { .panel, button, input { border: 1px solid ButtonText; } }
 
+/* Let Safari extend the header surface into the status bar above the patient dashboard. */
 .workspace-shell > .header {
+  position: sticky;
+  top: 0;
   box-sizing: border-box;
   width: 100%;
   margin: 0;
@@ -238,11 +231,14 @@ h1 { font: inherit; font-size: 1.85rem; font-weight: 600; line-height: 1.2; lett
 .workspace-shell .brand { font-size: 1.25rem; }
 @media (max-width: 760px) {
   .workspace-shell > .header { padding: 6px 8px; min-height: 60px; flex-wrap: nowrap; }
-  .workspace-shell .brand { font-size: .86rem; flex-wrap: nowrap; gap: 5px; }
+  .workspace-shell .brand { font-size: min(.86rem, 7vw); flex-wrap: nowrap; gap: 5px; }
   .workspace-shell .brand-logo { width: 26px; height: 26px; }
   .workspace-shell .header-actions { gap: 8px; flex-wrap: nowrap; }
   .workspace-shell .account-role { display: none; }
-  .workspace-shell .settings-trigger { width: 48px; padding: 8px; }
-  .workspace-shell .settings-trigger .trigger-text,
-  .workspace-shell .settings-trigger .chevron { display: none; }
+  .app-shell .settings-trigger { width: 48px; padding: 8px; }
+  .login-shell .settings-trigger { border-color: transparent; background: transparent; }
+  .login-shell .settings-trigger:hover { background: var(--control-hover-bg); }
+  .app-shell .settings-trigger :is(.trigger-text, .chevron) { display: none; }
+  .login-shell .brand { flex-wrap: nowrap; font-size: min(1.2rem, 7vw); gap: 8px; }
+  .login-shell .brand-logo { width: 32px; height: 32px; }
 }

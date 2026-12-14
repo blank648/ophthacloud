@@ -1,0 +1,24 @@
+.info-toggle { display: grid; place-items: center; width: 48px; height: 48px; border: 0; border-radius: 8px; background: transparent; color: var(--text); }
+.info-toggle:hover { background: var(--control-hover-bg); }
+.info-toggle svg { width: 22px; height: 22px; }
+.info-popover {
+  z-index: 100;
+  box-sizing: border-box;
+  width: max-content;
+  max-height: calc(100dvh - 16px);
+  overflow: auto;
+  overflow-wrap: anywhere;
+  max-width: min(24ch, calc(100vw - 16px));
+  padding: .65rem .85rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 3px 12px #0002;
+}
+.info-popover a { color: var(--link-hover); text-decoration: underline; }
+.info-popover small { display: block; color: var(--muted); font-size: .85rem; }
+:root[data-high-contrast='true'] .info-popover a { color: var(--primary); }
+
+.info-toggle[data-pinned=true] { background: var(--primary); color: var(--on-primary); }
+.info-popover[role=tooltip] { max-width: calc(100vw - 16px); font-size: .85rem; line-height: 1.5; }

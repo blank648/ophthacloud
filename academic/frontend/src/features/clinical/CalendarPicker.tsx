@@ -12,9 +12,20 @@ const isoDay = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() +
 const dayLabel = (value: string) => new Intl.DateTimeFormat('ro-RO', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(`${value}T12:00:00`));
 const months = Array.from({ length: 12 }, (_, month) => new Intl.DateTimeFormat('ro-RO', { month: 'long' }).format(new Date(2026, month, 1)));
 
+const shortDate = new Intl.DateTimeFormat('ro-RO', { day: 'numeric', month: 'short', year: 'numeric' });
+
+function DateText({ value }: { value: string }) {
+  if (!value) return <span>Alege data</span>;
+  return <>
+    <span className="calendar-date-label">{dayLabel(value)}</span>
+    <span className="calendar-short-date">{shortDate.format(new Date(`${value}T12:00:00`))}</span>
+    <span className="calendar-numeric-date">{value.split('-').reverse().join('.')}</span>
+  </>;
+}
+
 // Touch-first devices use their platform date picker; desktop keeps the clinic calendar.
-export function CalendarPicker({ id: controlId, label, value, defaultValue = '', onChange, name, compact = false }: {
-  id?: string; label: string; value?: string; defaultValue?: string; onChange?: (value: string) => void; name?: string; compact?: boolean;
+export function CalendarPicker({ id: controlId, label, value, defaultValue = '', onChange, name }: {
+  id?: string; label: string; value?: string; defaultValue?: string; onChange?: (value: string) => void; name?: string;
 }) {
   const [nativePicker, setNativePicker] = useState(() =>
     typeof matchMedia !== 'undefined' && matchMedia('(hover: none) and (pointer: coarse)').matches);
@@ -94,7 +105,8 @@ export function CalendarPicker({ id: controlId, label, value, defaultValue = '',
     const date = new Date(`${month}-01T12:00:00`); date.setMonth(date.getMonth() + delta); setMonth(isoDay(date).slice(0, 7));
   }
 
-  if (nativePicker) return <div className="calendar-picker">
+  if (nativePicker) return <div className="calendar-picker native-date">
+    <span aria-hidden="true" className="native-date-label"><DateText value={selected} /></span>
     <input type="date" className="calendar-native" id={controlId} aria-label={label}
       name={name} value={selected} onChange={event => {
         setLocalValue(event.target.value);
@@ -106,8 +118,7 @@ export function CalendarPicker({ id: controlId, label, value, defaultValue = '',
     {name && <input type="hidden" name={name} value={selected} />}
     <button type="button" id={controlId} className="calendar-trigger" ref={trigger} aria-label={`${label}: ${selected ? dayLabel(selected) : 'Alege data'}`} aria-expanded={open} aria-haspopup="dialog" aria-controls={open ? id : undefined}
       onClick={() => { setMonth((selected || clinicToday()).slice(0, 7)); setReady(false); setOpen(!open); }}>
-      <CalendarDays aria-hidden="true" /><span className="calendar-date-label">{selected ? compact ? new Intl.DateTimeFormat('ro-RO', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(`${selected}T12:00:00`)) : dayLabel(selected) : 'Alege data'}</span>
-      {selected && <span className="calendar-numeric-date">{selected.split('-').reverse().join('.')}</span>}
+      <CalendarDays aria-hidden="true" /><DateText value={selected} />
     </button>
     {open && <div className="calendar-popup" style={{ ...position, visibility: ready ? 'visible' : 'hidden' }} role="dialog" aria-label={label} id={id} ref={popup} onKeyDown={event => {
       if (event.key === 'Escape') { event.stopPropagation(); close(); }
