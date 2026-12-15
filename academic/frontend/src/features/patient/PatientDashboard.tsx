@@ -1,7 +1,8 @@
 import { adherenceService } from '../../lib/adherenceService';
 import { ApiClientError, USE_MOCKS } from '../../lib/apiClient';
+import { clinicalService } from '../../lib/clinicalService';
 import { formatClinicDateTime } from '../../lib/clinicTime';
-import type { TodayAdherenceResponse } from '../../types/api';
+import type { TreatmentPlanDto } from '../../types/api';
 import { InfoPopover } from '../../components/InfoPopover';
 import { useEffect, useRef, useState } from 'react';
 import { BriefcaseMedical, CalendarDays, Check, CircleCheck, Clock3, Droplet, Flame } from 'lucide-react';
@@ -21,6 +22,7 @@ const streakUnits = {
 } as const;
 const romanianPlurals = new Intl.PluralRules('ro');
 const confirmationLeadMs = 120 * 60_000;
+const treatmentDateFormat = new Intl.DateTimeFormat('ro-RO', { dateStyle: 'long', timeZone: 'UTC' });
 
 function useConfirmationLock(opensAt: number) {
   const tooEarly = Date.now() < opensAt;
@@ -57,16 +59,31 @@ function dosageLabel(drops: number, eye: 'OD' | 'OS' | 'AO'): string {
   return `${drops === 1 ? 'O picătură' : count} în ochiul ${eye === 'OD' ? 'drept' : 'stâng'}`;
 }
 
+async function loadDay(service: typeof adherenceService | ReturnType<typeof createMockAdherence>, signal?: AbortSignal) {
+  const today = await service.today(signal);
+  let emptyDayPlan: TreatmentPlanDto | null | undefined;
+  if (today.expectedToday === 0) {
+    const plans = USE_MOCKS ? [] : await clinicalService.activePlans(undefined, signal).catch(() => undefined);
+    if (plans) {
+      emptyDayPlan = plans
+        .filter(plan => plan.endDate >= today.clinicDate)
+        .sort((a, b) => a.startDate.localeCompare(b.startDate))[0] ?? null;
+    }
+  }
+  return { today, emptyDayPlan };
+}
+
 export function PatientDashboard({ scenario }: { scenario: string | null }) {
   const [service] = useState(() => USE_MOCKS ? createMockAdherence(scenario) : adherenceService);
-  const [today, setToday] = useState<TodayAdherenceResponse | undefined>();
+  const [day, setDay] = useState<Awaited<ReturnType<typeof loadDay>>>();
+  const { today, emptyDayPlan } = day ?? {};
   const [loadError, setLoadError] = useState('');
   const [revision, setRevision] = useState(0);
 
   useEffect(() => {
     const controller = new AbortController();
-    Promise.resolve(service.today(controller.signal)).then(
-      data => { if (!controller.signal.aborted) setToday(data); },
+    loadDay(service, controller.signal).then(
+      data => { if (!controller.signal.aborted) setDay(data); },
       () => { if (!controller.signal.aborted) setLoadError('Nu am putut încărca dozele.'); },
     );
     return () => controller.abort();
@@ -111,11 +128,11 @@ export function PatientDashboard({ scenario }: { scenario: string | null }) {
     try {
       await service.confirm({ planId: dose.planId, scheduledFor: dose.scheduledFor });
       try {
-        const updated = await service.today();
-        setToday(updated);
-        if (!updated.nextDose) heading.current?.focus();
+        const updated = await loadDay(service);
+        setDay(updated);
+        if (!updated.today.nextDose) heading.current?.focus();
       } catch {
-        setToday(undefined);
+        setDay(undefined);
         setLoadError('Doza a fost confirmată, dar nu am putut actualiza lista.');
       }
     } catch (failure) {
@@ -141,7 +158,11 @@ export function PatientDashboard({ scenario }: { scenario: string | null }) {
       </> : <p role="status">Se încarcă dozele…</p>}
     </div> : <>
     <div className="patient-dose-panel patient-next-dose" data-complete={allDosesConfirmed}>
-      <h2>{dose ? <BriefcaseMedical aria-hidden="true" /> : today.expectedToday === 0 ? <Droplet aria-hidden="true" /> : <CircleCheck aria-hidden="true" />} {dose ? 'Următoarea doză' : today.expectedToday > 0 ? 'Toate dozele sunt confirmate' : 'Fără tratament activ'}</h2>
+      <h2>
+        {dose ? <BriefcaseMedical aria-hidden="true" /> : allDosesConfirmed ? <CircleCheck aria-hidden="true" /> : <Droplet aria-hidden="true" />}{' '}
+        {dose ? 'Următoarea doză' : allDosesConfirmed ? 'Toate dozele sunt confirmate'
+          : emptyDayPlan === null ? 'Fără tratament activ' : 'Nicio doză programată azi'}
+      </h2>
       {dose ? <>
         <div className="patient-dose-details"><div><div className="patient-medication-row"><p className="patient-medication">{dose.medicationName}</p>
           {USE_MOCKS && dose.medicationName === 'Timolol Eipico 5 mg/ml' && <InfoPopover label="Informații despre prospect" panelLabel="Prospectul medicamentului">
@@ -157,7 +178,12 @@ export function PatientDashboard({ scenario }: { scenario: string | null }) {
             {tooEarly ? `Poți confirma de la ${formatClinicDateTime(new Date(opensAt)).time}` : busy ? 'Se confirmă…' : 'Confirmă doza acum'}
           </span>
         </button>
-      </> : today.expectedToday === 0 && <p>Când medicul îți prescrie un tratament activ, dozele vor apărea aici.</p>}
+      </> : null}
+      {emptyDayPlan === null && <p>Când medicul îți prescrie un tratament activ, dozele vor apărea aici.</p>}
+      {emptyDayPlan && (emptyDayPlan.startDate > today.clinicDate
+        ? <p>Tratamentul începe pe <time dateTime={emptyDayPlan.startDate}>
+          {treatmentDateFormat.format(new Date(emptyDayPlan.startDate))}</time>.</p>
+        : <p>Ai un tratament activ.</p>)}
       {error && <p role="alert">{error}</p>}
     </div>
     {today.expectedToday > 0 && <section className="patient-dose-panel patient-day" aria-labelledby="daily-doses">

@@ -41,8 +41,11 @@ export const clinicalService = {
   consultations: (appointmentId: string, signal?: AbortSignal) =>
     apiRequest<ConsultationDto[]>(`/consultations?${new URLSearchParams({ appointmentId })}`, { signal }),
   createConsultation: (request: CreateConsultationRequest) => post<CreateConsultationResponse>('/consultations', request),
-  activePlans: (patientId: string, signal?: AbortSignal) =>
-    apiRequest<TreatmentPlanDto[]>(`/treatment-plans?${new URLSearchParams({ patientId, activeOnly: 'true' })}`, { signal }),
+  activePlans: (patientId?: string, signal?: AbortSignal) => {
+    const params = new URLSearchParams(patientId ? { patientId } : undefined);
+    params.set('activeOnly', 'true');
+    return apiRequest<TreatmentPlanDto[]>(`/treatment-plans?${params}`, { signal });
+  },
   createTreatmentPlan: (request: CreateTreatmentPlanRequest) => post<CreateTreatmentPlanResponse>('/treatment-plans', request),
 };
 
