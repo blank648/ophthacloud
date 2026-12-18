@@ -1,5 +1,6 @@
 # OphthaCloud EMR/ERP
 
+[![CI](https://github.com/blank648/ophthacloud/actions/workflows/ci.yml/badge.svg)](https://github.com/blank648/ophthacloud/actions/workflows/ci.yml)
 ![Java 21](https://img.shields.io/badge/Java-21-orange)
 ![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.0.5-brightgreen)
 ![Spring Modulith](https://img.shields.io/badge/Spring%20Modulith-2.0.0-blue)
@@ -8,8 +9,6 @@
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-336791)
 ![Tests](https://img.shields.io/badge/tests-240%2B-brightgreen)
 ![Coverage](https://img.shields.io/badge/coverage-85%25-brightgreen)
-[![CI](https://github.com/blank648/ophthacloud/actions/workflows/ci.yml/badge.svg)](https://github.com/blank648/ophthacloud/actions/workflows/ci.yml)
-[![Build Status](https://img.shields.io/github/actions/workflow/status/blank648/ophthacloud/ci.yml?branch=main&label=CI&logo=github)](https://github.com/blank648/ophthacloud/actions/workflows/ci.yml)
 ![License](https://img.shields.io/badge/license-MIT-lightgrey)
 
 > Cloud-native Electronic Medical Record and ERP platform
